@@ -125,10 +125,25 @@
     <footer class="site-footer"><span>COLOUR ASCII VIDEO STUDIO</span><span>STATIC / LOCAL STORAGE / NO ACCOUNT</span></footer>
   </main>
 
+  <div class="preview-modal hidden" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="preview-backdrop" data-close-preview="true"></div>
+    <section class="preview-dialog">
+      <div class="preview-dialog-heading">
+        <div>
+          <p class="section-kicker">VIDEO PREVIEW</p>
+          <h2 id="previewModalTitle">Watch your clip</h2>
+        </div>
+        <button class="preview-close" id="closePreviewBtn" type="button" aria-label="Close video preview">×</button>
+      </div>
+      <video id="previewPlayer" class="preview-player" controls playsinline muted preload="metadata"></video>
+      <p class="preview-dialog-note">Preview only — rendering starts only when you tap “Start conversion”.</p>
+    </section>
+  </div>
+
   <video id="srcVideo" class="source-video" playsinline muted></video>
   <canvas id="sampleCanvas" class="hidden"></canvas>
   <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
   <!-- FFmpeg is injected lazily by app.js only when native decoding fails. -->
-  <script src="./app.js?v=9efe291" defer></script>
+  <script src="./app.js?v=preview-modal-1" defer></script>
 </body>
 </html>

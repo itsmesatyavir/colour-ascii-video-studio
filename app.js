@@ -32,6 +32,9 @@
   const progressFill = $("progressFill");
   const progressLabel = $("progressLabel");
   const progressBar = document.querySelector(".progress-bar");
+  const previewModal = $("previewModal");
+  const previewPlayer = $("previewPlayer");
+  const closePreviewBtn = $("closePreviewBtn");
 
   const controls = {
     cols: { input: $("colsRange"), output: $("colsVal"), format: (value) => value },
@@ -98,6 +101,31 @@
     setProgress(0);
   }
 
+  function closeVideoPreview() {
+    previewPlayer.pause();
+    previewPlayer.removeAttribute("src");
+    previewPlayer.load();
+    previewModal.classList.add("hidden");
+    document.body.classList.remove("modal-open");
+  }
+
+  function openVideoPreview() {
+    if (!videoUrl || isTranscoding) return;
+    previewPlayer.src = videoUrl;
+    previewPlayer.muted = true;
+    previewModal.classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    previewPlayer.play().catch(() => {});
+  }
+
+  closePreviewBtn.addEventListener("click", closeVideoPreview);
+  previewModal.addEventListener("click", (event) => {
+    if (event.target.dataset.closePreview === "true") closeVideoPreview();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !previewModal.classList.contains("hidden")) closeVideoPreview();
+  });
+
   function setReadyState(ready) {
     convertBtn.disabled = !ready || isProcessing;
     previewBtn.disabled = !ready || isProcessing;
@@ -128,6 +156,7 @@
     selectedFile = file;
     selectionId += 1;
     wasTranscoded = false;
+    closeVideoPreview();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
 
     videoUrl = URL.createObjectURL(file);
@@ -148,6 +177,7 @@
     setStatus(wasTranscoded ? "Converted locally. Ready to preview or render." : "Ready. Preview a frame or start conversion.");
     setupDimensions();
     srcVideo.currentTime = Math.min(0.1, Math.max(0, srcVideo.duration / 2));
+    openVideoPreview();
   });
 
   srcVideo.addEventListener("error", () => {
