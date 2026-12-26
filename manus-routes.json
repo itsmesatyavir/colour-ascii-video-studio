@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"Colour ASCII Video Studio"}]}
+{"routes":[{"path":"/","title":"Colour ASCII Video Studio"},{"path":"/server.html","title":"Server mode (Vercel upload and download)"}]}

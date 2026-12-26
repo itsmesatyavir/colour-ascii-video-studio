@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d14" />
+  <meta name="description" content="Upload a video, the server converts it to colour ASCII and gives you a download link." />
+  <title>Colour ASCII Video Studio - Server Mode</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .server-wrap { max-width: 980px; margin: 0 auto; }
+    .back-link { color: var(--muted); font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .1em; text-decoration: none; }
+    .drop-zone { display: block; margin-top: 18px; padding: 34px 20px; border: 1px dashed var(--border-soft); border-radius: 18px; text-align: center; cursor: pointer; background: rgba(16, 21, 34, .5); }
+    .drop-zone strong { display: block; font-size: 18px; margin-bottom: 6px; }
+    .drop-zone span { color: var(--muted); font-size: 13px; }
+    .drop-zone input { display: none; }
+    .file-line { margin-top: 14px; font: 600 13px/1.4 ui-monospace, Menlo, monospace; color: var(--text); word-break: break-all; }
+    .bar { margin-top: 18px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #39d98a, #5ac8fa); transition: width .3s; }
+    .status { margin-top: 10px; font: 600 13px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); min-height: 20px; }
+    .status.error { color: #ff6b6b; }
+    .steps { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; color: var(--muted); }
+    .steps li.done { color: #39d98a; }
+    .result { margin-top: 24px; padding: 20px; border: 1px solid var(--border-soft); border-radius: 18px; background: rgba(16, 21, 34, .65); }
+    .result[hidden] { display: none; }
+    .result video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; display: block; }
+    .dl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; width: 100%; padding: 16px 20px; border-radius: 14px; background: #39d98a; color: #07130c; font-weight: 800; font-size: 16px; text-decoration: none; }
+    .meta { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main class="app-shell server-wrap">
+    <header class="site-header">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span>&gt;_</span></div>
+        <div>
+          <p class="eyebrow">SERVER MODE / VERCEL</p>
+          <h1>Colour ASCII <span>Video Studio</span></h1>
+        </div>
+      </div>
+      <a class="header-chip" href="./">&#8592; On-device mode</a>
+    </header>
+
+    <section class="intro-row">
+      <div>
+        <p class="section-kicker">UPLOAD / PROCESS / DOWNLOAD</p>
+        <h2>Upload once.<br /><em>Get your ASCII video.</em></h2>
+      </div>
+      <p class="intro-copy">Pick any video. It is uploaded securely, converted to colour ASCII on the server, and you get an MP4 download link with the original audio. No account, no database.</p>
+    </section>
+
+    <section class="panel upload-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="section-kicker">01 / SOURCE</p>
+          <h3>Choose a video</h3>
+        </div>
+        <span class="format-badge">MP4 / MOV / WEBM / MKV</span>
+      </div>
+      <label class="drop-zone" for="server-file">
+        <strong>Tap to select a video</strong>
+        <span>Up to 200 MB and 3 minutes. Processing starts automatically.</span>
+        <input id="server-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.3gp" />
+      </label>
+      <p class="file-line" id="file-line">No file chosen</p>
+      <div class="bar"><i id="bar"></i></div>
+      <p class="status" id="status">Waiting for a video.</p>
+      <ol class="steps">
+        <li id="step-upload">1. Upload video</li>
+        <li id="step-process">2. Convert to colour ASCII</li>
+        <li id="step-download">3. Download link</li>
+      </ol>
+    </section>
+
+    <section class="result" id="result" hidden>
+      <p class="section-kicker">02 / DOWNLOAD</p>
+      <h3>Your ASCII video is ready</h3>
+      <video id="result-video" controls playsinline preload="metadata"></video>
+      <a class="dl-btn" id="download-btn" href="#" download>⬇ Download ASCII video</a>
+      <p class="meta" id="result-meta"></p>
+    </section>
+
+    <footer class="site-footer">
+      <span>COLOUR ASCII VIDEO STUDIO</span>
+      <span>SERVERLESS / NO DATABASE / NO ACCOUNT</span>
+    </footer>
+  </main>
+  <script src="./server.js?v=1"></script>
+</body>
+</html>

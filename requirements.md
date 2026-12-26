@@ -14,3 +14,6 @@ Only the four slider preferences are persisted in browser localStorage under a v
 
 ## Constraints
 Use plain static HTML, CSS, and JavaScript with no backend, database, authentication, external packages, or paid storage. It must run from GitHub Pages and gracefully explain unsupported browser capabilities.
+
+## Server mode (Vercel) — added later
+A second page, `server.html`, offers a serverless flow on Vercel: the user picks a video, it uploads to Vercel Blob automatically, `api/process.js` converts it to a colour ASCII MP4 and the page shows a Download button with a preview as soon as the file is ready. No database is used; the uploaded source is deleted after processing. The on-device page remains the default at `/`.
