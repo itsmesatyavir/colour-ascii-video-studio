@@ -97,7 +97,19 @@
     updateLabels();
   }
 
+  const debugInfo = $("debugInfo");
+  const debug = {};
   function setStatus(message) { statusText.textContent = message; }
+  function logDebug(key, value) {
+    debug[key] = value;
+    try {
+      debugInfo.textContent = Object.entries(debug).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join("\n");
+    } catch (_) { /* ignore */ }
+  }
+  logDebug("browser", navigator.userAgent);
+  logDebug("canPlay H.264", srcVideo.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') || "no");
+  logDebug("canPlay VP9", srcVideo.canPlayType('video/webm; codecs="vp9"') || "no");
+  logDebug("MediaRecorder", window.MediaRecorder ? "yes" : "no");
 
   function setProgress(value) {
     const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
@@ -275,6 +287,9 @@
     if (!file) return;
     selectedFile = file;
     selectionId += 1;
+    logDebug("file", `${file.name} · ${formatBytes(file.size)} · type=${file.type || "unknown"}`);
+    logDebug("decode error", "none yet");
+    logDebug("file read", "reading…");
     const currentSelection = selectionId;
     wasTranscoded = false;
     nativeRetries = 0;
@@ -299,7 +314,9 @@
     // gallery/cloud file reference once the picker closes.
     try {
       sourceBytes = new Uint8Array(await file.arrayBuffer());
-    } catch (_) {
+      logDebug("file read", `ok (${formatBytes(sourceBytes.length)})`);
+    } catch (readError) {
+      logDebug("file read", `FAILED: ${readError && readError.name}`);
       try {
         sourceBytes = new Uint8Array(await new Response(file.stream()).arrayBuffer());
       } catch (streamError) {
@@ -335,6 +352,8 @@
   });
 
   srcVideo.addEventListener("error", () => {
+    const err = srcVideo.error;
+    logDebug("decode error", err ? `code ${err.code}: ${err.message || "no message"} · network=${srcVideo.networkState} ready=${srcVideo.readyState}` : "unknown");
     if (isTranscoding) {
       failVideo("FFmpeg created a file that this browser still cannot decode. Try a shorter H.264 MP4.");
       return;
@@ -358,6 +377,7 @@
   function failVideo(message) {
     setReadyState(false);
     clearOutput();
+    logDebug("result", message);
     srcVideo.removeAttribute("src");
     srcVideo.load();
     sourceThumb.classList.add("hidden");
@@ -468,6 +488,7 @@
       if (videoUrl) URL.revokeObjectURL(videoUrl);
       videoUrl = URL.createObjectURL(new Blob([new Uint8Array(data).buffer], { type: "video/mp4" }));
       wasTranscoded = true;
+      logDebug("result", "converted with FFmpeg");
       srcVideo.src = videoUrl;
       srcVideo.load();
       fileMeta.textContent = `${formatBytes(file.size)} · converted locally to H.264 MP4`;

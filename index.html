@@ -110,6 +110,10 @@
           <span class="live-badge"><span class="live-dot"></span> LOCAL RENDER</span>
         </div>
         <div class="status-row"><p class="status" id="statusText">Select a video to begin.</p><span class="progress-label" id="progressLabel">0%</span></div>
+        <details class="debug-box" id="debugBox" open>
+          <summary>Debug info (screenshot this if something fails)</summary>
+          <pre id="debugInfo">No video selected yet.</pre>
+        </details>
         <div class="progress-bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
         <div class="canvas-frame" id="canvasFrame">
           <div class="canvas-placeholder" id="canvasPlaceholder">
@@ -156,6 +160,6 @@
   <canvas id="sampleCanvas" class="hidden"></canvas>
   <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
   <!-- FFmpeg is injected lazily by app.js only when native decoding fails. -->
-  <script src="./app.js?v=modal-open-7" defer></script>
+  <script src="./app.js?v=debug-8" defer></script>
 </body>
 </html>

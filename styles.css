@@ -128,6 +128,9 @@ canvas { position: relative; z-index: 1; display: block; width: 100%; max-height
 .button-download { display: flex; align-items: center; justify-content: space-between; color: #071016; background: var(--green); }
 .stage-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 20px 18px; color: var(--muted-dark); font-size: .7rem; text-align: center; }
 .lock-icon { color: var(--cyan); font-size: 1rem; }
+.debug-box { margin: 0 20px 12px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 8px; color: var(--muted); font-size: .68rem; }
+.debug-box summary { cursor: pointer; color: var(--cyan); }
+.debug-box pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font: 11px/1.5 ui-monospace, monospace; }
 .hidden { display: none !important; }
 .source-thumb { position: relative; margin: 0 14px 14px; overflow: hidden; border: 1px solid var(--border-soft); border-radius: 12px; background: #000; }
 .source-thumb video { display: block; width: 100%; height: 150px; object-fit: contain; background: #000; }
