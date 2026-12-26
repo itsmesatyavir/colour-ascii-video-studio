@@ -19,5 +19,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/server.html",
+      "destination": "/",
+      "permanent": false
+    }
   ]
 }
