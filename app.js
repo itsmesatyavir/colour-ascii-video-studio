@@ -5,6 +5,10 @@
   const CELL_WIDTH = 6;
   const CELL_HEIGHT = 10;
   const SETTINGS_KEY = "colour-ascii-settings-v1";
+  const localAsset = (name) => new URL(`./${name}`, document.baseURI).href;
+  const FFMPEG_SCRIPT_URL = localAsset("ffmpeg.js");
+  const FFMPEG_CORE_URL = localAsset("ffmpeg-core.js");
+  const FFMPEG_WASM_URL = localAsset("ffmpeg-core.wasm");
   const DEFAULTS = { cols: 120, sat: 1.4, bri: 1.3, glow: 0.30 };
 
   const $ = (id) => document.getElementById(id);
@@ -48,6 +52,7 @@
   let selectionId = 0;
   let ffmpegInstance = null;
   let ffmpegLoadPromise = null;
+  let ffmpegScriptPromise = null;
   let isTranscoding = false;
   let wasTranscoded = false;
 
@@ -171,7 +176,7 @@
     if (ffmpegInstance) return ffmpegInstance;
     if (ffmpegLoadPromise) return ffmpegLoadPromise;
     ffmpegLoadPromise = (async () => {
-      if (!window.FFmpegWASM) throw new Error("FFmpeg WASM script did not load.");
+      await loadFfmpegScript();
       const { FFmpeg } = window.FFmpegWASM;
       const instance = new FFmpeg();
       instance.on("progress", ({ progress }) => {
@@ -179,17 +184,8 @@
         setProgress(percent);
         setStatus(`Converting locally with FFmpeg… ${percent}%`);
       });
-      const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
-      setStatus("Loading local FFmpeg engine… about 32 MB the first time.");
-      const toBlobURL = async (url, mimeType) => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Could not download FFmpeg core (${response.status}).`);
-        return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: mimeType }));
-      };
-      await instance.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm")
-      });
+      setStatus("Loading local FFmpeg engine… first time is about 32 MB.");
+      await instance.load({ coreURL: FFMPEG_CORE_URL, wasmURL: FFMPEG_WASM_URL });
       ffmpegInstance = instance;
       return instance;
     })().catch((error) => {
@@ -197,6 +193,23 @@
       throw error;
     });
     return ffmpegLoadPromise;
+  }
+
+  function loadFfmpegScript() {
+    if (window.FFmpegWASM) return Promise.resolve();
+    if (ffmpegScriptPromise) return ffmpegScriptPromise;
+    ffmpegScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = FFMPEG_SCRIPT_URL;
+      script.async = true;
+      script.onload = () => window.FFmpegWASM ? resolve() : reject(new Error("FFmpeg script loaded without its API."));
+      script.onerror = () => reject(new Error("Could not download the FFmpeg browser module."));
+      document.head.appendChild(script);
+    }).catch((error) => {
+      ffmpegScriptPromise = null;
+      throw error;
+    });
+    return ffmpegScriptPromise;
   }
 
   async function transcodeUnsupportedVideo(file, currentSelection) {
