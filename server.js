@@ -18,6 +18,72 @@
 
   const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
+  // ---------- Instant local ASCII preview (preview only; final file is rendered on the server) ----------
+  const CHARS = " .:-=+*cs#%@";
+  const CELL_W = 6, CELL_H = 10, PREVIEW_COLS = 56;
+  const previewBox = document.getElementById("live-preview");
+  const liveCanvas = document.getElementById("live-canvas");
+  const liveCtx = liveCanvas.getContext("2d");
+  const sampleCanvas = document.createElement("canvas");
+  const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+  const glyphs = CHARS.split("").map((ch) => {
+    const c = document.createElement("canvas");
+    c.width = CELL_W; c.height = CELL_H;
+    const g = c.getContext("2d");
+    g.font = '10px "DejaVu Sans Mono", monospace';
+    g.textBaseline = "top";
+    g.fillStyle = "#fff";
+    g.fillText(ch, 0, -1);
+    return c;
+  });
+  let srcVideo = null, srcUrl = null, previewRunning = false;
+
+  function stopPreview() {
+    previewRunning = false;
+    if (srcVideo) { srcVideo.pause(); srcVideo.removeAttribute("src"); srcVideo.load(); srcVideo = null; }
+    if (srcUrl) { URL.revokeObjectURL(srcUrl); srcUrl = null; }
+  }
+
+  function drawAsciiFrame() {
+    if (!previewRunning || !srcVideo || srcVideo.readyState < 2 || !srcVideo.videoWidth) return;
+    const cols = PREVIEW_COLS;
+    const rows = Math.max(1, Math.round(cols * (srcVideo.videoHeight / srcVideo.videoWidth) * (CELL_W / CELL_H)));
+    sampleCanvas.width = cols; sampleCanvas.height = rows;
+    sampleCtx.drawImage(srcVideo, 0, 0, cols, rows);
+    const data = sampleCtx.getImageData(0, 0, cols, rows).data;
+    liveCanvas.width = cols * CELL_W; liveCanvas.height = rows * CELL_H;
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const i = (y * cols + x) * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        const idx = Math.min(CHARS.length - 1, Math.floor((gray / 256) * CHARS.length));
+        liveCtx.globalCompositeOperation = "source-over";
+        liveCtx.fillStyle = `rgb(${(r * 1.3 + 30) | 0},${(g * 1.3 + 30) | 0},${(b * 1.3 + 30) | 0})`;
+        liveCtx.fillRect(x * CELL_W, y * CELL_H, CELL_W, CELL_H);
+        liveCtx.globalCompositeOperation = "lighter";
+        liveCtx.drawImage(glyphs[idx], x * CELL_W, y * CELL_H);
+      }
+    }
+  }
+
+  function startPreview(file) {
+    stopPreview();
+    srcUrl = URL.createObjectURL(file);
+    srcVideo = document.createElement("video");
+    srcVideo.muted = true; srcVideo.playsInline = true; srcVideo.loop = true; srcVideo.preload = "auto";
+    srcVideo.src = srcUrl;
+    previewRunning = true;
+    previewBox.hidden = false;
+    const tick = () => {
+      if (!previewRunning) return;
+      drawAsciiFrame();
+      if (srcVideo.paused) srcVideo.play().catch(() => {});
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   function setStatus(text, isError) {
     statusEl.textContent = text;
     statusEl.classList.toggle("error", Boolean(isError));
@@ -55,6 +121,7 @@
     setBar(0);
     Object.values(steps).forEach((el) => el.classList.remove("done", "active"));
     fileLine.textContent = `${file.name} · ${fmtSize(file.size)}`;
+    startPreview(file);
 
     try {
       setStatus("Loading upload client…");
