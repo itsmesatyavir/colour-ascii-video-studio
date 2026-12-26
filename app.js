@@ -44,6 +44,12 @@
   let finalFilename = "ascii_video.webm";
   let animationId = null;
   let lastFrameTime = 0;
+  let selectedFile = null;
+  let selectionId = 0;
+  let ffmpegInstance = null;
+  let ffmpegLoadPromise = null;
+  let isTranscoding = false;
+  let wasTranscoded = false;
 
   function readSettings() {
     try {
@@ -114,6 +120,9 @@
   videoInput.addEventListener("change", (event) => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+    selectedFile = file;
+    selectionId += 1;
+    wasTranscoded = false;
     if (videoUrl) URL.revokeObjectURL(videoUrl);
 
     videoUrl = URL.createObjectURL(file);
@@ -129,22 +138,112 @@
 
   srcVideo.addEventListener("loadedmetadata", () => {
     const dimensions = `${srcVideo.videoWidth}×${srcVideo.videoHeight}`;
-    fileMeta.textContent = `${dimensions} · ${formatDuration(srcVideo.duration)} · local only`;
+    fileMeta.textContent = `${dimensions} · ${formatDuration(srcVideo.duration)} · ${wasTranscoded ? "converted locally" : "local only"}`;
     setReadyState(true);
-    setStatus("Ready. Preview a frame or start conversion.");
+    setStatus(wasTranscoded ? "Converted locally. Ready to preview or render." : "Ready. Preview a frame or start conversion.");
     setupDimensions();
     srcVideo.currentTime = Math.min(0.1, Math.max(0, srcVideo.duration / 2));
   });
 
   srcVideo.addEventListener("error", () => {
+    if (isTranscoding) {
+      failVideo("FFmpeg created a file that this browser still cannot decode. Try a shorter H.264 MP4.");
+      return;
+    }
+    if (selectedFile && !wasTranscoded) {
+      transcodeUnsupportedVideo(selectedFile, selectionId);
+      return;
+    }
+    failVideo("This video could not be decoded, even after local conversion.");
+  });
+
+  function failVideo(message) {
     setReadyState(false);
     clearOutput();
     srcVideo.removeAttribute("src");
     srcVideo.load();
     videoInput.value = "";
-    setStatus("Unsupported video codec. This browser could not decode the file.");
-    fileMeta.textContent = "Export as H.264/AAC MP4 or VP8/VP9 WebM, then choose it again.";
-  });
+    setStatus(message);
+    fileMeta.textContent = "Automatic conversion failed. Try a shorter H.264/AAC MP4 or VP8/VP9 WebM.";
+  }
+
+  async function loadFfmpeg() {
+    if (ffmpegInstance) return ffmpegInstance;
+    if (ffmpegLoadPromise) return ffmpegLoadPromise;
+    ffmpegLoadPromise = (async () => {
+      if (!window.FFmpegWASM) throw new Error("FFmpeg WASM script did not load.");
+      const { FFmpeg } = window.FFmpegWASM;
+      const instance = new FFmpeg();
+      instance.on("progress", ({ progress }) => {
+        const percent = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+        setProgress(percent);
+        setStatus(`Converting locally with FFmpeg… ${percent}%`);
+      });
+      const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+      setStatus("Loading local FFmpeg engine… about 32 MB the first time.");
+      const toBlobURL = async (url, mimeType) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Could not download FFmpeg core (${response.status}).`);
+        return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: mimeType }));
+      };
+      await instance.load({
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm")
+      });
+      ffmpegInstance = instance;
+      return instance;
+    })().catch((error) => {
+      ffmpegLoadPromise = null;
+      throw error;
+    });
+    return ffmpegLoadPromise;
+  }
+
+  async function transcodeUnsupportedVideo(file, currentSelection) {
+    isTranscoding = true;
+    setReadyState(false);
+    clearOutput();
+    setStatus("Browser decoder rejected this file. Starting local FFmpeg fallback…");
+    fileMeta.textContent = `${formatBytes(file.size)} · preparing an in-browser conversion`;
+    try {
+      const ffmpeg = await loadFfmpeg();
+      if (currentSelection !== selectionId) return;
+      const extension = (file.name.split(".").pop() || "bin").replace(/[^a-z0-9]/gi, "").slice(0, 8) || "bin";
+      const inputName = `source_${currentSelection}.${extension}`;
+      const outputName = `decoded_${currentSelection}.mp4`;
+      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
+      await ffmpeg.exec([
+        "-i", inputName,
+        "-map", "0:v:0",
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-pix_fmt", "yuv420p",
+        "-an",
+        "-threads", "1",
+        "-movflags", "+faststart",
+        outputName
+      ]);
+      const data = await ffmpeg.readFile(outputName);
+      if (currentSelection !== selectionId) return;
+      if (typeof ffmpeg.deleteFile === "function") {
+        await ffmpeg.deleteFile(inputName).catch(() => {});
+        await ffmpeg.deleteFile(outputName).catch(() => {});
+      }
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = URL.createObjectURL(new Blob([new Uint8Array(data).buffer], { type: "video/mp4" }));
+      wasTranscoded = true;
+      srcVideo.src = videoUrl;
+      srcVideo.load();
+      fileMeta.textContent = `${formatBytes(file.size)} · converted locally to H.264 MP4`;
+      setStatus("Local conversion complete. Loading the compatible video…");
+    } catch (error) {
+      console.error("FFmpeg WASM transcode failed", error);
+      failVideo("FFmpeg could not convert this file in the browser.");
+    } finally {
+      isTranscoding = false;
+    }
+  }
 
   srcVideo.addEventListener("seeked", () => {
     if (!isProcessing && srcVideo.readyState >= 2) renderFrame();

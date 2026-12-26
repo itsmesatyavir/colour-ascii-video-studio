@@ -128,6 +128,8 @@
   <video id="srcVideo" class="source-video" playsinline muted></video>
   <canvas id="sampleCanvas" class="hidden"></canvas>
   <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
+  <!-- FFmpeg WASM is loaded only by app.js when native video decoding fails. -->
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.min.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

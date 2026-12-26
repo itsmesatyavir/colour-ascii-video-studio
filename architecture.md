@@ -19,3 +19,5 @@ Colour ASCII Video Studio is a private, on-device creative utility for turning p
 
 ## Technical architecture
 The project is a no-build static site with `index.html`, `styles.css`, `app.js`, and `public/manus-routes.json`. The selected video is represented by a temporary object URL. A hidden source video is sampled into a small canvas, each pixel becomes an ASCII character on the output canvas, and `canvas.captureStream()` feeds `MediaRecorder` for export. `localStorage` key `colour-ascii-settings-v1` stores only slider values.
+
+When the browser emits a decode error, `app.js` lazy-loads `@ffmpeg/ffmpeg` from jsDelivr, downloads the single-threaded `@ffmpeg/core` UMD/WASM files, writes the selected `File` into the in-browser FFmpeg filesystem, and runs a local H.264/AAC-compatible transcode. Small local `fetch`/Blob helpers avoid a second CDN utility dependency. The generated MP4 replaces the failed source through a new object URL. No server or database is involved. This is intentionally single-threaded for broad browser compatibility; large/long videos can exceed device memory or take substantial time.
