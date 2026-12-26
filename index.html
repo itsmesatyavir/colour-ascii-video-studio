@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d14" />
+  <meta name="description" content="Convert videos to colourful ASCII art entirely on your device." />
+  <title>Colour ASCII Video Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="site-header">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span>&gt;_</span></div>
+        <div>
+          <p class="eyebrow">PRIVATE / ON-DEVICE</p>
+          <h1>Colour ASCII <span>Video Studio</span></h1>
+        </div>
+      </div>
+      <div class="header-chip"><span class="pulse-dot"></span> No upload required</div>
+    </header>
+
+    <section class="intro-row" aria-labelledby="intro-title">
+      <div>
+        <p class="section-kicker">FRAME BY FRAME</p>
+        <h2 id="intro-title">Turn motion into<br /><em>living characters.</em></h2>
+      </div>
+      <p class="intro-copy">A tiny, colourful video lab that runs in your browser. Pick a clip, tune the mood, and record the result without sending anything to a server.</p>
+    </section>
+
+    <section class="studio-grid" aria-label="ASCII video studio">
+      <div class="control-column">
+        <section class="panel upload-panel" aria-labelledby="source-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">01 / SOURCE</p>
+              <h3 id="source-title">Choose a video</h3>
+            </div>
+            <span class="panel-index">LOCAL</span>
+          </div>
+          <label class="upload-box" id="uploadLabel" for="videoInput">
+            <input type="file" id="videoInput" accept="video/*" />
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+            </span>
+            <strong id="fileTitle">Tap to choose a video</strong>
+            <span id="fileMeta">MP4, WebM or MOV · stays on your device</span>
+          </label>
+        </section>
+
+        <section class="panel" aria-labelledby="tune-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">02 / TUNE</p>
+              <h3 id="tune-title">Shape the signal</h3>
+            </div>
+            <button class="text-button" id="resetSettingsBtn" type="button">Reset</button>
+          </div>
+          <div class="controls">
+            <div class="control-item">
+              <label for="colsRange"><span>Detail <small>COLS</small></span><strong id="colsVal">120</strong></label>
+              <input type="range" id="colsRange" min="60" max="180" step="10" value="120" />
+            </div>
+            <div class="control-item">
+              <label for="satRange"><span>Saturation <small>BOOST</small></span><strong id="satVal">1.4×</strong></label>
+              <input type="range" id="satRange" min="0.8" max="2.2" step="0.1" value="1.4" />
+            </div>
+            <div class="control-item">
+              <label for="briRange"><span>Brightness <small>BOOST</small></span><strong id="briVal">1.3×</strong></label>
+              <input type="range" id="briRange" min="0.8" max="2.0" step="0.1" value="1.3" />
+            </div>
+            <div class="control-item">
+              <label for="bgRange"><span>Background <small>GLOW</small></span><strong id="bgVal">0.30</strong></label>
+              <input type="range" id="bgRange" min="0" max="0.7" step="0.05" value="0.30" />
+            </div>
+          </div>
+          <p class="save-note"><span aria-hidden="true">↳</span> Your tuning is saved on this device only.</p>
+        </section>
+
+        <section class="panel action-panel" aria-labelledby="action-title">
+          <div class="panel-heading compact-heading">
+            <div>
+              <p class="section-kicker">03 / MAKE</p>
+              <h3 id="action-title">Render the sequence</h3>
+            </div>
+            <span class="format-badge">WEBM</span>
+          </div>
+          <div class="button-grid">
+            <button id="convertBtn" class="button button-primary" type="button" disabled>
+              <span>Start conversion</span><span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button id="stopBtn" class="button button-stop" type="button" disabled>Stop recording</button>
+            <button id="previewBtn" class="button button-secondary" type="button" disabled>Preview frame</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel preview-panel" aria-labelledby="preview-title">
+        <div class="panel-heading preview-heading">
+          <div>
+            <p class="section-kicker">OUTPUT / STAGE</p>
+            <h3 id="preview-title">Live canvas</h3>
+          </div>
+          <span class="live-badge"><span class="live-dot"></span> LOCAL RENDER</span>
+        </div>
+        <div class="status-row"><p class="status" id="statusText">Select a video to begin.</p><span class="progress-label" id="progressLabel">0%</span></div>
+        <div class="progress-bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="canvas-frame" id="canvasFrame">
+          <div class="canvas-placeholder" id="canvasPlaceholder">
+            <span class="placeholder-glyph">ASCII<span>_</span></span>
+            <span>Your preview appears here</span>
+          </div>
+          <canvas id="outCanvas" aria-label="Colour ASCII video preview"></canvas>
+        </div>
+        <div class="export-row hidden" id="exportRow">
+          <button id="downloadBtn" class="button button-download" type="button" disabled><span>Download video</span><span aria-hidden="true">↓</span></button>
+          <button id="shareBtn" class="button button-secondary" type="button" disabled>Share</button>
+        </div>
+        <p class="stage-note"><span class="lock-icon" aria-hidden="true">⌁</span> Video frames are processed in this tab. Nothing leaves your browser.</p>
+      </section>
+    </section>
+
+    <footer class="site-footer"><span>COLOUR ASCII VIDEO STUDIO</span><span>STATIC / LOCAL STORAGE / NO ACCOUNT</span></footer>
+  </main>
+
+  <video id="srcVideo" class="source-video" playsinline muted></video>
+  <canvas id="sampleCanvas" class="hidden"></canvas>
+  <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
+  <script src="./app.js" defer></script>
+</body>
+</html>

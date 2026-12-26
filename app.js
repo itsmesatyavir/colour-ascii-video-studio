@@ -1,0 +1,370 @@
+(() => {
+  "use strict";
+
+  const CHARS = " .:-=+*cs#%@";
+  const CELL_WIDTH = 6;
+  const CELL_HEIGHT = 10;
+  const SETTINGS_KEY = "colour-ascii-settings-v1";
+  const DEFAULTS = { cols: 120, sat: 1.4, bri: 1.3, glow: 0.30 };
+
+  const $ = (id) => document.getElementById(id);
+  const videoInput = $("videoInput");
+  const fileTitle = $("fileTitle");
+  const fileMeta = $("fileMeta");
+  const srcVideo = $("srcVideo");
+  const sampleCanvas = $("sampleCanvas");
+  const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+  const outCanvas = $("outCanvas");
+  const outCtx = outCanvas.getContext("2d");
+  const canvasPlaceholder = $("canvasPlaceholder");
+  const convertBtn = $("convertBtn");
+  const stopBtn = $("stopBtn");
+  const previewBtn = $("previewBtn");
+  const resetSettingsBtn = $("resetSettingsBtn");
+  const downloadBtn = $("downloadBtn");
+  const shareBtn = $("shareBtn");
+  const exportRow = $("exportRow");
+  const statusText = $("statusText");
+  const progressFill = $("progressFill");
+  const progressLabel = $("progressLabel");
+  const progressBar = document.querySelector(".progress-bar");
+
+  const controls = {
+    cols: { input: $("colsRange"), output: $("colsVal"), format: (value) => value },
+    sat: { input: $("satRange"), output: $("satVal"), format: (value) => `${Number(value).toFixed(1)}×` },
+    bri: { input: $("briRange"), output: $("briVal"), format: (value) => `${Number(value).toFixed(1)}×` },
+    glow: { input: $("bgRange"), output: $("bgVal"), format: (value) => Number(value).toFixed(2) }
+  };
+
+  let videoUrl = null;
+  let isProcessing = false;
+  let recorder = null;
+  let recordedChunks = [];
+  let finalBlob = null;
+  let finalFilename = "ascii_video.webm";
+  let animationId = null;
+  let lastFrameTime = 0;
+
+  function readSettings() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+      return stored ? { ...DEFAULTS, ...stored } : DEFAULTS;
+    } catch (_) {
+      return DEFAULTS;
+    }
+  }
+
+  function saveSettings() {
+    const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, Number(control.input.value)]));
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(values)); } catch (_) { /* Private browsing may block storage. */ }
+  }
+
+  function updateLabels() {
+    Object.values(controls).forEach(({ input, output, format }) => { output.textContent = format(input.value); });
+  }
+
+  function restoreSettings() {
+    const settings = readSettings();
+    Object.entries(controls).forEach(([key, { input }]) => { input.value = settings[key]; });
+    updateLabels();
+  }
+
+  function setStatus(message) { statusText.textContent = message; }
+
+  function setProgress(value) {
+    const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
+    progressFill.style.width = `${safeValue}%`;
+    progressLabel.textContent = `${Math.round(safeValue)}%`;
+    progressBar.setAttribute("aria-valuenow", String(Math.round(safeValue)));
+  }
+
+  function clearOutput() {
+    finalBlob = null;
+    downloadBtn.disabled = true;
+    shareBtn.disabled = true;
+    exportRow.classList.add("hidden");
+    canvasPlaceholder.classList.remove("hidden");
+    setProgress(0);
+  }
+
+  function setReadyState(ready) {
+    convertBtn.disabled = !ready || isProcessing;
+    previewBtn.disabled = !ready || isProcessing;
+  }
+
+  Object.values(controls).forEach(({ input }) => {
+    input.addEventListener("input", () => {
+      updateLabels();
+      saveSettings();
+      if (srcVideo.readyState >= 2 && !isProcessing) {
+        setupDimensions();
+        renderFrame();
+      }
+    });
+  });
+
+  resetSettingsBtn.addEventListener("click", () => {
+    Object.entries(controls).forEach(([key, { input }]) => { input.value = DEFAULTS[key]; });
+    updateLabels();
+    saveSettings();
+    if (srcVideo.readyState >= 2 && !isProcessing) { setupDimensions(); renderFrame(); }
+    setStatus(srcVideo.src ? "Default settings restored." : "Default settings restored. Select a video to begin.");
+  });
+
+  videoInput.addEventListener("change", (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+
+    videoUrl = URL.createObjectURL(file);
+    srcVideo.src = videoUrl;
+    srcVideo.load();
+    finalFilename = `${file.name.replace(/\.[^/.]+$/, "")}_ascii.webm`;
+    fileTitle.textContent = file.name;
+    fileMeta.textContent = `${formatBytes(file.size)} · Loading metadata…`;
+    clearOutput();
+    setReadyState(false);
+    setStatus("Loading video metadata…");
+  });
+
+  srcVideo.addEventListener("loadedmetadata", () => {
+    const dimensions = `${srcVideo.videoWidth}×${srcVideo.videoHeight}`;
+    fileMeta.textContent = `${dimensions} · ${formatDuration(srcVideo.duration)} · local only`;
+    setReadyState(true);
+    setStatus("Ready. Preview a frame or start conversion.");
+    setupDimensions();
+    srcVideo.currentTime = Math.min(0.1, Math.max(0, srcVideo.duration / 2));
+  });
+
+  srcVideo.addEventListener("error", () => {
+    setReadyState(false);
+    setStatus("This video could not be decoded by your browser.");
+    fileMeta.textContent = "Try MP4 or WebM for the broadest support.";
+  });
+
+  srcVideo.addEventListener("seeked", () => {
+    if (!isProcessing && srcVideo.readyState >= 2) renderFrame();
+  });
+
+  function setupDimensions() {
+    const cols = Number(controls.cols.input.value);
+    const width = srcVideo.videoWidth || 360;
+    const height = srcVideo.videoHeight || 640;
+    const rows = Math.max(1, Math.round(cols * (height / width) * (CELL_WIDTH / CELL_HEIGHT)));
+    sampleCanvas.width = cols;
+    sampleCanvas.height = rows;
+    outCanvas.width = cols * CELL_WIDTH;
+    outCanvas.height = rows * CELL_HEIGHT;
+    return { cols, rows };
+  }
+
+  function boostRgb(r, g, b, saturationMultiplier, brightnessMultiplier) {
+    let red = r / 255, green = g / 255, blue = b / 255;
+    const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
+    const delta = max - min;
+    let hue = 0;
+    let saturation = max === 0 ? 0 : delta / max;
+    let value = max;
+
+    if (delta !== 0) {
+      if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0);
+      else if (max === green) hue = (blue - red) / delta + 2;
+      else hue = (red - green) / delta + 4;
+      hue /= 6;
+    }
+
+    saturation = Math.min(1, saturation * saturationMultiplier);
+    value = Math.min(1, (value * 255 * brightnessMultiplier + 30) / 255);
+    const sector = Math.floor(hue * 6);
+    const fraction = hue * 6 - sector;
+    const p = value * (1 - saturation);
+    const q = value * (1 - fraction * saturation);
+    const t = value * (1 - (1 - fraction) * saturation);
+    let rr, gg, bb;
+    switch (sector % 6) {
+      case 0: rr = value; gg = t; bb = p; break;
+      case 1: rr = q; gg = value; bb = p; break;
+      case 2: rr = p; gg = value; bb = t; break;
+      case 3: rr = p; gg = q; bb = value; break;
+      case 4: rr = t; gg = p; bb = value; break;
+      default: rr = value; gg = p; bb = q;
+    }
+    return [Math.round(rr * 255), Math.round(gg * 255), Math.round(bb * 255)];
+  }
+
+  function renderFrame() {
+    if (!srcVideo.src || !sampleCanvas.width || !sampleCanvas.height) return;
+    const cols = sampleCanvas.width;
+    const rows = sampleCanvas.height;
+    const saturationMultiplier = Number(controls.sat.input.value);
+    const brightnessMultiplier = Number(controls.bri.input.value);
+    const backgroundGlow = Number(controls.glow.input.value);
+
+    sampleCtx.drawImage(srcVideo, 0, 0, cols, rows);
+    const pixels = sampleCtx.getImageData(0, 0, cols, rows).data;
+    outCtx.fillStyle = "#000000";
+    outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    outCtx.font = "bold 10px monospace";
+    outCtx.textBaseline = "top";
+
+    for (let y = 0; y < rows; y += 1) {
+      const py = y * CELL_HEIGHT;
+      for (let x = 0; x < cols; x += 1) {
+        const index = (y * cols + x) * 4;
+        const red = pixels[index], green = pixels[index + 1], blue = pixels[index + 2];
+        const gray = 0.299 * red + 0.587 * green + 0.114 * blue;
+        const charIndex = Math.min(CHARS.length - 1, Math.floor((gray / 256) * CHARS.length));
+        const character = CHARS[charIndex];
+        const [boostedRed, boostedGreen, boostedBlue] = boostRgb(red, green, blue, saturationMultiplier, brightnessMultiplier);
+        const px = x * CELL_WIDTH;
+
+        if (backgroundGlow > 0) {
+          outCtx.fillStyle = `rgb(${Math.round(boostedRed * backgroundGlow)},${Math.round(boostedGreen * backgroundGlow)},${Math.round(boostedBlue * backgroundGlow)})`;
+          outCtx.fillRect(px, py, CELL_WIDTH, CELL_HEIGHT);
+        }
+        if (character !== " ") {
+          outCtx.fillStyle = `rgb(${boostedRed},${boostedGreen},${boostedBlue})`;
+          outCtx.fillText(character, px, py - 1);
+        }
+      }
+    }
+    canvasPlaceholder.classList.add("hidden");
+  }
+
+  previewBtn.addEventListener("click", () => {
+    if (!srcVideo.src) return;
+    setupDimensions();
+    renderFrame();
+    setStatus("Preview updated with current tuning.");
+  });
+
+  function getSupportedMimeType() {
+    if (!window.MediaRecorder) return "";
+    return ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type)) || "";
+  }
+
+  convertBtn.addEventListener("click", async () => {
+    if (!srcVideo.src || isProcessing) return;
+    if (!window.MediaRecorder || !outCanvas.captureStream) {
+      setStatus("Recording is not supported in this browser. Try Chrome, Edge, or Firefox.");
+      return;
+    }
+
+    setupDimensions();
+    renderFrame();
+    recordedChunks = [];
+    clearOutput();
+    const stream = outCanvas.captureStream(30);
+    const mimeType = getSupportedMimeType();
+
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 }) : new MediaRecorder(stream);
+    } catch (_) {
+      setStatus("MediaRecorder could not start in this browser.");
+      return;
+    }
+
+    recorder.ondataavailable = (event) => { if (event.data && event.data.size > 0) recordedChunks.push(event.data); };
+    recorder.onstop = () => {
+      finalBlob = new Blob(recordedChunks, { type: mimeType || "video/webm" });
+      downloadBtn.disabled = false;
+      shareBtn.disabled = false;
+      exportRow.classList.remove("hidden");
+      convertBtn.disabled = false;
+      stopBtn.disabled = true;
+      previewBtn.disabled = false;
+      isProcessing = false;
+      setProgress(100);
+      setStatus(`Done. Output size: ${formatBytes(finalBlob.size)}.`);
+    };
+
+    isProcessing = true;
+    convertBtn.disabled = true;
+    stopBtn.disabled = false;
+    previewBtn.disabled = true;
+    srcVideo.currentTime = 0;
+    recorder.start();
+    setStatus("Processing and recording on your device…");
+
+    try { await srcVideo.play(); } catch (_) {
+      setStatus("Playback was blocked. Tap Start again after interacting with the page.");
+      stopProcessing();
+      return;
+    }
+    lastFrameTime = 0;
+    animationId = requestAnimationFrame(tick);
+  });
+
+  function tick(timestamp) {
+    if (!isProcessing) return;
+    if (srcVideo.paused || srcVideo.ended) { stopProcessing(); return; }
+    if (!lastFrameTime || timestamp - lastFrameTime > 24) {
+      renderFrame();
+      const percent = Math.min(100, (srcVideo.currentTime / (srcVideo.duration || 1)) * 100);
+      setProgress(percent);
+      setStatus(`Processing on device… ${Math.round(percent)}%`);
+      lastFrameTime = timestamp;
+    }
+    animationId = requestAnimationFrame(tick);
+  }
+
+  function stopProcessing() {
+    if (!isProcessing) return;
+    isProcessing = false;
+    if (animationId) cancelAnimationFrame(animationId);
+    srcVideo.pause();
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    else {
+      convertBtn.disabled = false;
+      stopBtn.disabled = true;
+      previewBtn.disabled = false;
+    }
+  }
+
+  stopBtn.addEventListener("click", () => {
+    stopProcessing();
+    setStatus("Recording stopped. Preparing your output…");
+  });
+
+  downloadBtn.addEventListener("click", () => {
+    if (!finalBlob) return;
+    const href = URL.createObjectURL(finalBlob);
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.download = finalFilename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    setStatus(`Saved as ${finalFilename}.`);
+  });
+
+  shareBtn.addEventListener("click", async () => {
+    if (!finalBlob) return;
+    const file = new File([finalBlob], finalFilename, { type: finalBlob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "Colour ASCII Video", text: "Made with Colour ASCII Video Studio" });
+        setStatus("Share sheet opened.");
+      } catch (_) { /* User cancelled the share sheet. */ }
+    } else {
+      setStatus("Direct sharing is not supported here. Download the video instead.");
+    }
+  });
+
+  function formatBytes(bytes) {
+    if (!bytes) return "0 KB";
+    const units = ["B", "KB", "MB", "GB"];
+    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    return `${(bytes / (1024 ** index)).toFixed(index ? 2 : 0)} ${units[index]}`;
+  }
+
+  function formatDuration(seconds) {
+    if (!Number.isFinite(seconds)) return "unknown length";
+    const minutes = Math.floor(seconds / 60);
+    const remainder = Math.floor(seconds % 60).toString().padStart(2, "0");
+    return `${minutes}:${remainder}`;
+  }
+
+  restoreSettings();
+})();
