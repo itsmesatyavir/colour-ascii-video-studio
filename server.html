@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./server.css?v=3" />
-  <link rel="stylesheet" href="./local.css?v=3" />
+  <link rel="stylesheet" href="./server.css?v=4" />
+  <link rel="stylesheet" href="./local.css?v=4" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -22,23 +22,16 @@
       <span class="brand-mark"><span>&gt;_</span></span>
       <span class="brand-text">Colour ASCII <b>Studio</b></span>
     </a>
-    <nav class="topnav">
-      <span class="pill pill-live"><i></i> Server online</span>
-      <a class="pill pill-link" href="./local.html">On-device mode</a>
+    <nav class="mode-switch" aria-label="Processing mode">
+      <a class="mode active" href="./" aria-current="page">Server</a>
+      <a class="mode" href="./local.html">On-device</a>
     </nav>
   </header>
 
   <main class="wrap">
     <section class="hero">
-      <p class="kicker">UPLOAD · CONVERT · DOWNLOAD</p>
-      <h1>Turn any video into a<br /><span class="grad">living ASCII artwork.</span></h1>
-      <p class="lede">Drop a clip. Our server renders every frame in 180 columns of colour ASCII — same look as the classic eye-art tool — and hands you an MP4 with the original audio. No account, no database.</p>
-      <ul class="stats">
-        <li><b>1080p</b><span>output</span></li>
-        <li><b>180</b><span>columns</span></li>
-        <li><b>3 min</b><span>per clip</span></li>
-        <li><b>200 MB</b><span>max upload</span></li>
-      </ul>
+      <p class="kicker">ASCII VIDEO CONVERTER</p>
+      <h1>Turn any video into<br /><span class="grad">living ASCII art.</span></h1>
     </section>
 
     <section class="card upload-card">
@@ -55,7 +48,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
         </span>
         <strong>Tap to select a video</strong>
-        <span>or drag &amp; drop here · conversion starts automatically</span>
+        <span>or drag &amp; drop · MP4 up to 200 MB</span>
         <input id="server-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.3gp" />
       </label>
       <p class="file-line" id="file-line"><span class="dot"></span> No file chosen</p>
@@ -103,7 +96,7 @@
           <input type="range" id="sGlow" min="0" max="0.7" step="0.05" value="0.30" />
         </div>
       </div>
-      <p class="hint">Settings apply to the next conversion and are saved in this browser.</p>
+      
     </section>
 
     <section class="card result" id="result" hidden>
@@ -126,8 +119,12 @@
   </main>
 
   <footer class="foot">
-    <span>Colour ASCII Video Studio</span>
-    <span>Serverless on Vercel · no account · your source file is deleted after conversion</span>
+    <span class="foot-brand">Colour ASCII Studio</span>
+    <div class="social" aria-label="Social links">
+      <a class="soc soc-yt" href="https://www.youtube.com/@ForestArmy" target="_blank" rel="noopener" aria-label="YouTube ForestArmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg><span>ForestArmy</span></a>
+      <a class="soc soc-tg" href="https://t.me/ForestArmy" target="_blank" rel="noopener" aria-label="Telegram ForestArmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.94 0A12 12 0 1 0 24 12 12 12 0 0 0 11.94 0zm5.87 8.16-1.97 9.3c-.15.66-.54.82-1.09.51l-3-2.21-1.45 1.4c-.16.16-.3.3-.6.3l.22-3.05 5.56-5.02c.24-.21-.05-.33-.38-.12l-6.87 4.33-2.96-.93c-.64-.2-.66-.64.13-.95l11.57-4.46c.54-.2 1.01.12.84.9z"/></svg><span>Telegram</span></a>
+      <a class="soc soc-gh" href="https://github.com/itsmesatyavir" target="_blank" rel="noopener" aria-label="GitHub itsmesatyavir"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg><span>itsmesatyavir</span></a>
+    </div>
   </footer>
 
   <script src="./server.js?v=4"></script>
