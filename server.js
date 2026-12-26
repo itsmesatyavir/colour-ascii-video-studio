@@ -78,7 +78,7 @@
       const response = await fetch("/api/process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: blob.url, name: file.name, cols: 120, sat: 1.4, bri: 1.3, glow: 0.3 })
+        body: JSON.stringify({ url: blob.url, name: file.name, cols: 180, sat: 1.4, bri: 1.3, glow: 0.3 })
       });
       if (!response.ok || !response.body) {
         const text = await response.text().catch(() => "");

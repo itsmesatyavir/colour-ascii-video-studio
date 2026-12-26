@@ -22,7 +22,7 @@ No database is used. The uploaded source file is deleted from Blob right after p
 
 ## Limits (Hobby plan)
 
-- 200 MB upload, 3 minutes of video, up to 180 ASCII columns, max 30 fps.
+- 200 MB upload, 3 minutes of video, 180 ASCII columns (same as the reference tool), max 30 fps.
 - Processing takes about 5–15 s for a 15–30 s clip; the function allows up to 300 s.
 - Blob free tier is 1 GB total storage; delete old outputs from Vercel → Storage → Blob if it fills up.
 
