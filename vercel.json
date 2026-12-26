@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "mkdir -p dist && cp index.html styles.css studio.js server.js server.html favicon.svg ffmpeg.js 814.ffmpeg.js ffmpeg-core.js ffmpeg-core.wasm dist/",
+  "outputDirectory": "dist",
   "functions": {
     "api/process.js": {
       "maxDuration": 300,
-      "memory": 2048,
       "includeFiles": "lib/**"
     }
   },
