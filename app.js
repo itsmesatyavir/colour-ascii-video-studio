@@ -138,8 +138,12 @@
 
   srcVideo.addEventListener("error", () => {
     setReadyState(false);
-    setStatus("This video could not be decoded by your browser.");
-    fileMeta.textContent = "Try MP4 or WebM for the broadest support.";
+    clearOutput();
+    srcVideo.removeAttribute("src");
+    srcVideo.load();
+    videoInput.value = "";
+    setStatus("Unsupported video codec. This browser could not decode the file.");
+    fileMeta.textContent = "Export as H.264/AAC MP4 or VP8/VP9 WebM, then choose it again.";
   });
 
   srcVideo.addEventListener("seeked", () => {
