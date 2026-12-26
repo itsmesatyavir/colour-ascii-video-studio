@@ -3,7 +3,7 @@
   "functions": {
     "api/process.js": {
       "maxDuration": 300,
-      "memory": 3009,
+      "memory": 2048,
       "includeFiles": "lib/**"
     }
   },

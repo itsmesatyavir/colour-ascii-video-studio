@@ -1,6 +1,6 @@
 /* Colour ASCII Video Studio - server mode (Vercel Blob + serverless function). */
 (() => {
-  const BLOB_CLIENT = "https://esm.sh/@vercel/blob@2.0.0/client";
+  const BLOB_CLIENT = "https://esm.sh/@vercel/blob@3.0.1/client";
   const input = document.getElementById("server-file");
   const fileLine = document.getElementById("file-line");
   const bar = document.getElementById("bar");
