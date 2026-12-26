@@ -33,8 +33,15 @@
   const progressLabel = $("progressLabel");
   const progressBar = document.querySelector(".progress-bar");
   const previewModal = $("previewModal");
-  const previewPlayer = $("previewPlayer");
   const closePreviewBtn = $("closePreviewBtn");
+  const previewStage = $("previewStage");
+  const previewAsciiCanvas = $("previewAsciiCanvas");
+  const previewCtx = previewAsciiCanvas.getContext("2d");
+  const previewLoading = $("previewLoading");
+  const playPauseBtn = $("playPauseBtn");
+  const previewTime = $("previewTime");
+  const previewSeek = $("previewSeek");
+  const previewFullscreenBtn = $("previewFullscreenBtn");
 
   const controls = {
     cols: { input: $("colsRange"), output: $("colsVal"), format: (value) => value },
@@ -58,6 +65,8 @@
   let ffmpegScriptPromise = null;
   let isTranscoding = false;
   let wasTranscoded = false;
+  let previewRafId = null;
+  let previewSeeking = false;
 
   function readSettings() {
     try {
@@ -102,21 +111,108 @@
   }
 
   function closeVideoPreview() {
-    previewPlayer.pause();
-    previewPlayer.removeAttribute("src");
-    previewPlayer.load();
+    stopPreviewPlayback();
     previewModal.classList.add("hidden");
     document.body.classList.remove("modal-open");
+    if (document.fullscreenElement === previewStage) document.exitFullscreen().catch(() => {});
   }
 
   function openVideoPreview() {
     if (!videoUrl) return;
-    previewPlayer.src = videoUrl;
-    previewPlayer.muted = true;
     previewModal.classList.remove("hidden");
     document.body.classList.add("modal-open");
-    previewPlayer.play().catch(() => {});
+    setPreviewMessage("Preparing ASCII preview…");
+    if (srcVideo.readyState >= 2) startPreviewPlayback();
   }
+
+  function setPreviewMessage(message) {
+    previewLoading.textContent = message;
+    previewLoading.classList.toggle("hidden", !message);
+  }
+
+  function sizePreviewCanvas() {
+    if (previewAsciiCanvas.width !== outCanvas.width || previewAsciiCanvas.height !== outCanvas.height) {
+      previewAsciiCanvas.width = outCanvas.width;
+      previewAsciiCanvas.height = outCanvas.height;
+    }
+  }
+
+  function paintPreviewFrame() {
+    sizePreviewCanvas();
+    previewCtx.drawImage(outCanvas, 0, 0);
+  }
+
+  function previewLoop(timestamp) {
+    if (previewModal.classList.contains("hidden") || isProcessing) { previewRafId = null; return; }
+    if (!previewLastTime || timestamp - previewLastTime > 24) {
+      renderFrame();
+      paintPreviewFrame();
+      previewLastTime = timestamp;
+    }
+    previewRafId = requestAnimationFrame(previewLoop);
+  }
+
+  let previewLastTime = 0;
+
+  function startPreviewPlayback() {
+    if (isProcessing || !srcVideo.src || srcVideo.readyState < 2) return;
+    setupDimensions();
+    renderFrame();
+    paintPreviewFrame();
+    setPreviewMessage("");
+    srcVideo.play().then(() => {
+      playPauseBtn.textContent = "❚❚";
+      if (!previewRafId) { previewLastTime = 0; previewRafId = requestAnimationFrame(previewLoop); }
+    }).catch(() => {
+      playPauseBtn.textContent = "▶";
+      setPreviewMessage("Tap ▶ to play the ASCII preview.");
+    });
+  }
+
+  function stopPreviewPlayback() {
+    srcVideo.pause();
+    playPauseBtn.textContent = "▶";
+    if (previewRafId) { cancelAnimationFrame(previewRafId); previewRafId = null; }
+  }
+
+  function togglePreviewPlayback() {
+    if (srcVideo.paused) {
+      if (srcVideo.ended || srcVideo.currentTime >= srcVideo.duration - 0.05) srcVideo.currentTime = 0;
+      startPreviewPlayback();
+    } else {
+      stopPreviewPlayback();
+    }
+  }
+
+  function updatePreviewTime() {
+    const duration = Number.isFinite(srcVideo.duration) ? srcVideo.duration : 0;
+    previewTime.textContent = `${formatDuration(srcVideo.currentTime || 0)} / ${formatDuration(duration)}`;
+    if (!previewSeeking && duration > 0) previewSeek.value = String(Math.round(((srcVideo.currentTime || 0) / duration) * 1000));
+  }
+
+  playPauseBtn.addEventListener("click", togglePreviewPlayback);
+  srcVideo.addEventListener("timeupdate", updatePreviewTime);
+  srcVideo.addEventListener("ended", () => { stopPreviewPlayback(); updatePreviewTime(); });
+  previewSeek.addEventListener("pointerdown", () => { previewSeeking = true; });
+  previewSeek.addEventListener("input", () => {
+    const duration = Number.isFinite(srcVideo.duration) ? srcVideo.duration : 0;
+    if (duration > 0) {
+      srcVideo.currentTime = (Number(previewSeek.value) / 1000) * duration;
+      updatePreviewTime();
+    }
+  });
+  previewSeek.addEventListener("change", () => { previewSeeking = false; });
+  previewFullscreenBtn.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (previewStage.requestFullscreen) previewStage.requestFullscreen().catch(() => {});
+    else setPreviewMessage("Fullscreen is not supported in this browser.");
+  });
+
+  ["loadeddata", "canplay"].forEach((eventName) => {
+    srcVideo.addEventListener(eventName, () => {
+      if (!previewModal.classList.contains("hidden") && srcVideo.paused && !isProcessing) startPreviewPlayback();
+    });
+  });
 
   closePreviewBtn.addEventListener("click", closeVideoPreview);
   previewModal.addEventListener("click", (event) => {
@@ -160,7 +256,6 @@
     if (videoUrl) URL.revokeObjectURL(videoUrl);
 
     videoUrl = URL.createObjectURL(file);
-    openVideoPreview();
     srcVideo.src = videoUrl;
     srcVideo.load();
     finalFilename = `${file.name.replace(/\.[^/.]+$/, "")}_ascii.webm`;
@@ -169,6 +264,9 @@
     clearOutput();
     setReadyState(false);
     setStatus("Loading video metadata…");
+    updatePreviewTime();
+    previewSeek.value = "0";
+    openVideoPreview();
   });
 
   srcVideo.addEventListener("loadedmetadata", () => {
@@ -177,8 +275,7 @@
     setReadyState(true);
     setStatus(wasTranscoded ? "Converted locally. Ready to preview or render." : "Ready. Preview a frame or start conversion.");
     setupDimensions();
-    srcVideo.currentTime = Math.min(0.1, Math.max(0, srcVideo.duration / 2));
-    openVideoPreview();
+    updatePreviewTime();
   });
 
   srcVideo.addEventListener("error", () => {
@@ -200,6 +297,7 @@
     srcVideo.load();
     videoInput.value = "";
     setStatus(message);
+    setPreviewMessage(message);
     fileMeta.textContent = "Automatic conversion failed. Try a shorter H.264/AAC MP4 or VP8/VP9 WebM.";
   }
 
@@ -214,8 +312,10 @@
         const percent = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
         setProgress(percent);
         setStatus(`Converting locally with FFmpeg… ${percent}%`);
+        setPreviewMessage(`Converting this video for your browser… ${percent}%`);
       });
       setStatus("Loading local FFmpeg engine… first time is about 32 MB.");
+      setPreviewMessage("Loading the local conversion engine… about 32 MB, first time only.");
       await instance.load({ coreURL: FFMPEG_CORE_URL, wasmURL: FFMPEG_WASM_URL });
       ffmpegInstance = instance;
       return instance;
@@ -248,6 +348,7 @@
     setReadyState(false);
     clearOutput();
     setStatus("Browser decoder rejected this file. Starting local FFmpeg fallback…");
+    setPreviewMessage("This format needs a quick local conversion. Starting…");
     fileMeta.textContent = `${formatBytes(file.size)} · preparing an in-browser conversion`;
     try {
       const ffmpeg = await loadFfmpeg();
@@ -429,6 +530,7 @@
     };
 
     isProcessing = true;
+    closeVideoPreview();
     convertBtn.disabled = true;
     stopBtn.disabled = false;
     previewBtn.disabled = true;

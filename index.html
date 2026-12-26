@@ -130,13 +130,22 @@
     <section class="preview-dialog">
       <div class="preview-dialog-heading">
         <div>
-          <p class="section-kicker">VIDEO PREVIEW</p>
-          <h2 id="previewModalTitle">Watch your clip</h2>
+          <p class="section-kicker">ASCII PREVIEW</p>
+          <h2 id="previewModalTitle">Live ASCII playback</h2>
         </div>
         <button class="preview-close" id="closePreviewBtn" type="button" aria-label="Close video preview">×</button>
       </div>
-      <video id="previewPlayer" class="preview-player" controls playsinline muted preload="metadata"></video>
-      <p class="preview-dialog-note">Your video opens immediately. Rendering starts only when you tap “Start conversion”.</p>
+      <div class="preview-stage" id="previewStage">
+        <canvas id="previewAsciiCanvas" aria-label="Live colour ASCII preview"></canvas>
+        <div class="preview-loading" id="previewLoading">Preparing ASCII preview…</div>
+      </div>
+      <div class="preview-controls">
+        <button class="preview-control" id="playPauseBtn" type="button" aria-label="Play or pause">▶</button>
+        <span class="preview-time" id="previewTime">0:00 / 0:00</span>
+        <input class="preview-seek" id="previewSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek video" />
+        <button class="preview-control" id="previewFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
+      </div>
+      <p class="preview-dialog-note">ASCII preview only. Recording starts when you tap “Start conversion”.</p>
     </section>
   </div>
 
@@ -144,6 +153,6 @@
   <canvas id="sampleCanvas" class="hidden"></canvas>
   <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
   <!-- FFmpeg is injected lazily by app.js only when native decoding fails. -->
-  <script src="./app.js?v=instant-preview-2" defer></script>
+  <script src="./app.js?v=ascii-preview-3" defer></script>
 </body>
 </html>
