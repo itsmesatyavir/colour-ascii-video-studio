@@ -8,6 +8,6 @@ Open `index.html` in a modern browser, or serve the folder with any static HTTP 
 
 ## Publish with GitHub Pages
 
-Upload the project files to a GitHub repository, keep `index.html` at the repository root, then open **Settings → Pages**. Select **Deploy from a branch**, choose the branch and `/ (root)` folder, and save. GitHub Pages will serve the static app.
+Upload the complete project folder—not only `index.html`—to a GitHub repository. Keep `index.html`, `styles.css`, `app.js`, and `favicon.svg` together in the repository root. Then open **Settings → Pages**. Select **Deploy from a branch**, choose the branch and `/ (root)` folder, and save. GitHub Pages will serve the static app.
 
 All video frames are processed in the current browser tab. Only slider preferences are saved in localStorage under `colour-ascii-settings-v1`; selected videos and generated WebM files are not uploaded or stored remotely.
