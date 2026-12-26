@@ -7,6 +7,15 @@ const { convertToAscii } = require("../lib/ascii");
 
 module.exports.config = { maxDuration: 300 };
 
+// Same credential rule as api/blob-upload.js.
+function blobAuthOptions() {
+  if (process.env.BLOB_READ_WRITE_TOKEN) return {};
+  if (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN) {
+    return { storeId: process.env.BLOB_STORE_ID, oidcToken: process.env.VERCEL_OIDC_TOKEN };
+  }
+  throw new Error("Blob storage is not connected to this project.");
+}
+
 const MAX_INPUT_BYTES = 200 * 1024 * 1024;
 
 async function readJson(req) {
@@ -73,6 +82,7 @@ module.exports = async function handler(req, res) {
     send({ stage: "upload", message: "Preparing your download link…" });
     const safeName = String(body.name || "video").replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 60) || "video";
     const output = await put(`ascii/${safeName}_ascii_${Date.now()}.mp4`, await fs.readFile(outputPath), {
+      ...blobAuthOptions(),
       access: "public",
       contentType: "video/mp4",
       addRandomSuffix: false,
@@ -92,7 +102,7 @@ module.exports = async function handler(req, res) {
     console.error("process failed", error);
     send({ stage: "error", message: String((error && error.message) || error).slice(0, 300) });
   } finally {
-    if (inputUrl) del(inputUrl).catch(() => {});
+    if (inputUrl) del(inputUrl, blobAuthOptions()).catch(() => {});
     fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
     res.end();
   }
