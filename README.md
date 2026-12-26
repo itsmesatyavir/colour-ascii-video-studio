@@ -1,13 +1,19 @@
 # Colour ASCII Video Studio
 
-A no-build static website that converts a local video into colourful ASCII art in the browser. It uses no database, backend, login, external package, or paid storage.
+Convert any video into a colourful ASCII video with the original audio.
 
-## Run locally
+- **Server mode** (`/`): upload a video, a Vercel serverless function renders it (ffmpeg + @napi-rs/canvas) and you get a ready MP4 download link.
+- **On-device mode** (`/local.html`): renders live in the browser, with FFmpeg WebAssembly fallback for unsupported formats.
 
-Open `index.html` in a modern browser, or serve the folder with any static HTTP server. Camera or video decoding support varies by browser; Chrome, Edge, and Firefox are recommended.
+Tune columns, saturation, brightness, glow and the character style (Classic ` .:-=+*cs#%@`, Blocks ` ░▒▓█`, Mixed, Compact).
 
-## Publish with GitHub Pages
+## Live
+https://asciicolourstudio.vercel.app
 
-Upload the complete project folder—not only `index.html`—to a GitHub repository. Keep `index.html`, `styles.css`, `studio.js`, `814.ffmpeg.js`, and `favicon.svg` together in the repository root. The small `814.ffmpeg.js` file is the same-origin FFmpeg worker required by browser security. Then open **Settings → Pages**. Select **Deploy from a branch**, choose the branch and `/ (root)` folder, and save. GitHub Pages will serve the static app.
+## Run / deploy
+See [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md). Requires a Vercel account with Blob storage connected (free Hobby plan is enough).
 
-All video frames are processed in the current browser tab. FFmpeg is lazy-loaded only when native decoding fails. Its main script, worker, core JavaScript, and WASM binary are served from the same website origin, while normal browser HTTP caching makes later unsupported-video conversions faster. The first fallback can download roughly 30–35 MB and may take time on a phone. Only slider preferences are saved in localStorage under `colour-ascii-settings-v1`; selected videos, generated WebM files, and FFmpeg intermediate files are not uploaded or stored remotely.
+## Made by
+- YouTube: [@ForestArmy](https://www.youtube.com/@ForestArmy)
+- Telegram: [t.me/ForestArmy](https://t.me/ForestArmy)
+- GitHub: [itsmesatyavir](https://github.com/itsmesatyavir)
