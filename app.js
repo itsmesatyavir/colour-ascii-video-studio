@@ -16,6 +16,7 @@
   const fileTitle = $("fileTitle");
   const fileMeta = $("fileMeta");
   const srcVideo = $("srcVideo");
+  const sourceThumb = $("sourceThumb");
   const sampleCanvas = $("sampleCanvas");
   const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
   const outCanvas = $("outCanvas");
@@ -67,6 +68,8 @@
   let wasTranscoded = false;
   let previewRafId = null;
   let previewSeeking = false;
+  let ffmpegLogs = [];
+  let nativeRetries = 0;
 
   function readSettings() {
     try {
@@ -111,7 +114,7 @@
   }
 
   function closeVideoPreview() {
-    stopPreviewPlayback();
+    if (srcVideo.paused) stopPreviewPlayback();
     previewModal.classList.add("hidden");
     document.body.classList.remove("modal-open");
     if (document.fullscreenElement === previewStage) document.exitFullscreen().catch(() => {});
@@ -143,10 +146,10 @@
   }
 
   function previewLoop(timestamp) {
-    if (previewModal.classList.contains("hidden") || isProcessing) { previewRafId = null; return; }
+    if (isProcessing || srcVideo.paused) { previewRafId = null; return; }
     if (!previewLastTime || timestamp - previewLastTime > 24) {
       renderFrame();
-      paintPreviewFrame();
+      if (!previewModal.classList.contains("hidden")) paintPreviewFrame();
       previewLastTime = timestamp;
     }
     previewRafId = requestAnimationFrame(previewLoop);
@@ -162,7 +165,7 @@
     setPreviewMessage("");
     srcVideo.play().then(() => {
       playPauseBtn.textContent = "❚❚";
-      if (!previewRafId) { previewLastTime = 0; previewRafId = requestAnimationFrame(previewLoop); }
+      startLiveRender();
     }).catch(() => {
       playPauseBtn.textContent = "▶";
       setPreviewMessage("Tap ▶ to play the ASCII preview.");
@@ -172,7 +175,13 @@
   function stopPreviewPlayback() {
     srcVideo.pause();
     playPauseBtn.textContent = "▶";
-    if (previewRafId) { cancelAnimationFrame(previewRafId); previewRafId = null; }
+  }
+
+  // Live ASCII rendering runs whenever the source video plays, with or without the popup open.
+  function startLiveRender() {
+    if (previewRafId || isProcessing) return;
+    previewLastTime = 0;
+    previewRafId = requestAnimationFrame(previewLoop);
   }
 
   function togglePreviewPlayback() {
@@ -252,10 +261,12 @@
     selectedFile = file;
     selectionId += 1;
     wasTranscoded = false;
+    nativeRetries = 0;
     closeVideoPreview();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
 
     videoUrl = URL.createObjectURL(file);
+    sourceThumb.classList.remove("hidden");
     srcVideo.src = videoUrl;
     srcVideo.load();
     finalFilename = `${file.name.replace(/\.[^/.]+$/, "")}_ascii.webm`;
@@ -283,6 +294,15 @@
       failVideo("FFmpeg created a file that this browser still cannot decode. Try a shorter H.264 MP4.");
       return;
     }
+    if (selectedFile && !wasTranscoded && nativeRetries < 1 && videoUrl) {
+      nativeRetries += 1;
+      setStatus("Retrying native video decoding…");
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = URL.createObjectURL(selectedFile);
+      srcVideo.src = videoUrl;
+      srcVideo.load();
+      return;
+    }
     if (selectedFile && !wasTranscoded) {
       transcodeUnsupportedVideo(selectedFile, selectionId);
       return;
@@ -295,6 +315,7 @@
     clearOutput();
     srcVideo.removeAttribute("src");
     srcVideo.load();
+    sourceThumb.classList.add("hidden");
     videoInput.value = "";
     setStatus(message);
     setPreviewMessage(message);
@@ -357,22 +378,42 @@
       const inputName = `source_${currentSelection}.${extension}`;
       const outputName = `decoded_${currentSelection}.mp4`;
       await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
-      await ffmpeg.exec([
-        "-i", inputName,
-        "-map", "0:v:0",
-        "-vf", "scale=w='min(1280,iw)':h=-2:force_original_aspect_ratio=decrease",
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-pix_fmt", "yuv420p",
-        "-an",
-        "-sn",
-        "-dn",
-        "-threads", "1",
-        "-max_muxing_queue_size", "1024",
-        "-movflags", "+faststart",
-        outputName
-      ]);
-      const data = await ffmpeg.readFile(outputName);
+
+      const attempts = [
+        "scale=w='min(1280,iw)':h=-2:force_original_aspect_ratio=decrease",
+        "scale=w='min(854,iw)':h=-2:force_original_aspect_ratio=decrease,fps=30",
+        "scale=w='min(640,iw)':h=-2:force_original_aspect_ratio=decrease,fps=24"
+      ];
+      let outputData = null;
+      let lastError = "";
+      for (let index = 0; index < attempts.length; index += 1) {
+        if (index > 0) setPreviewMessage(`First attempt failed — retrying (attempt ${index + 1})…`);
+        ffmpegLogs = [];
+        setProgress(0);
+        const code = await ffmpeg.exec([
+          "-i", inputName,
+          "-map", "0:v:0",
+          "-vf", attempts[index],
+          "-c:v", "libx264",
+          "-preset", "ultrafast",
+          "-pix_fmt", "yuv420p",
+          "-an", "-sn", "-dn",
+          "-threads", "1",
+          "-max_muxing_queue_size", "1024",
+          outputName
+        ]);
+        if (code === 0) {
+          const candidate = await ffmpeg.readFile(outputName);
+          if (candidate && candidate.length > 0) { outputData = candidate; break; }
+          lastError = "Conversion produced an empty file";
+        } else {
+          lastError = ffmpegLogs.filter((line) => /error|invalid|not found|failed|unsupported|denied|memory|abort/i.test(line)).slice(-2).join(" ") || `FFmpeg exit code ${code}`;
+        }
+        await ffmpeg.deleteFile(outputName).catch(() => {});
+        if (currentSelection !== selectionId) return;
+      }
+      if (!outputData) throw new Error(lastError || "Conversion produced no output");
+      const data = outputData;
       if (currentSelection !== selectionId) return;
       if (typeof ffmpeg.deleteFile === "function") {
         await ffmpeg.deleteFile(inputName).catch(() => {});
@@ -385,9 +426,10 @@
       srcVideo.load();
       fileMeta.textContent = `${formatBytes(file.size)} · converted locally to H.264 MP4`;
       setStatus("Local conversion complete. Loading the compatible video…");
+      setProgress(0);
     } catch (error) {
       console.error("FFmpeg WASM transcode failed", error);
-      failVideo("FFmpeg could not convert this file in the browser.");
+      failVideo(`Conversion failed: ${String(error.message || error).slice(0, 90)}`);
     } finally {
       isTranscoding = false;
     }

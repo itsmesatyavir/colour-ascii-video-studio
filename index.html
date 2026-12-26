@@ -48,6 +48,10 @@
             <strong id="fileTitle">Tap to choose a video</strong>
             <span id="fileMeta">H.264 MP4 or VP8/VP9 WebM · stays on your device</span>
           </label>
+          <div class="source-thumb hidden" id="sourceThumb">
+            <video id="srcVideo" playsinline muted autoplay preload="auto"></video>
+            <span class="source-thumb-label">SOURCE · DECODING LOCALLY</span>
+          </div>
         </section>
 
         <section class="panel" aria-labelledby="tune-title">
@@ -149,10 +153,9 @@
     </section>
   </div>
 
-  <video id="srcVideo" class="source-video" playsinline muted></video>
   <canvas id="sampleCanvas" class="hidden"></canvas>
   <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
   <!-- FFmpeg is injected lazily by app.js only when native decoding fails. -->
-  <script src="./app.js?v=ascii-preview-3" defer></script>
+  <script src="./app.js?v=visible-source-4" defer></script>
 </body>
 </html>
