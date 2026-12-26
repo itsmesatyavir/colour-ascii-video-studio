@@ -65,11 +65,12 @@ module.exports = async function handler(req, res) {
 
     send({ stage: "process", progress: 0, message: "Converting to colour ASCII…" });
     let lastSent = 0;
+    const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : def);
     const result = await convertToAscii(inputPath, outputPath, {
-      cols: body.cols,
-      sat: body.sat,
-      bri: body.bri,
-      glow: body.glow,
+      cols: clamp(body.cols, 20, 180, 180),
+      sat: clamp(body.sat, 0.5, 3, 1.4),
+      bri: clamp(body.bri, 0.5, 3, 1.3),
+      glow: clamp(body.glow, 0, 0.9, 0.3),
       onProgress: (progress) => {
         const now = Date.now();
         if (now - lastSent > 400 || progress === 100) {

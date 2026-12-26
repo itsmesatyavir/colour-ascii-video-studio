@@ -3,163 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0d14" />
-  <meta name="description" content="Convert videos to colourful ASCII art entirely on your device." />
+  <meta name="theme-color" content="#07080d" />
+  <meta name="description" content="Convert videos to colourful ASCII art on your device or on the server." />
   <title>Colour ASCII Video Studio</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./server.css?v=3" />
+  <link rel="stylesheet" href="./local.css?v=3" />
 </head>
 <body>
-  <main class="app-shell">
-    <header class="site-header">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-hidden="true"><span>&gt;_</span></div>
-        <div>
-          <p class="eyebrow">PRIVATE / ON-DEVICE</p>
-          <h1>Colour ASCII <span>Video Studio</span></h1>
-        </div>
-      </div>
-      <a class="header-chip" href="./server.html" title="Upload a video and get a download link">&#8599; Server mode / download</a>
-    </header>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
 
-    <section class="intro-row" aria-labelledby="intro-title">
-      <div>
-        <p class="section-kicker">FRAME BY FRAME</p>
-        <h2 id="intro-title">Turn motion into<br /><em>living characters.</em></h2>
-      </div>
-      <p class="intro-copy">A tiny, colourful video lab that runs in your browser. Pick a clip, tune the mood, and record the result without sending anything to a server.</p>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-mark"><span>&gt;_</span></span>
+      <span class="brand-text">Colour ASCII <b>Studio</b></span>
+    </a>
+    <nav class="mode-switch" aria-label="Processing mode">
+      <a class="mode active" href="./" aria-current="page">On-device</a>
+      <a class="mode" href="./server.html">Server</a>
+    </nav>
+  </header>
+
+  <main class="wrap local-wrap">
+    <section class="hero local-hero">
+      <p class="kicker">PRIVATE · ON-DEVICE</p>
+      <h1>Turn motion into<br /><span class="grad">living characters.</span></h1>
+      <p class="lede">Pick a clip and watch it turn into colour ASCII instantly. Everything runs in this tab — or switch to <a href="./server.html">server mode</a> for bigger files and a ready-made MP4 download.</p>
     </section>
 
-    <section class="studio-grid" aria-label="ASCII video studio">
-      <div class="control-column">
-        <section class="panel upload-panel" aria-labelledby="source-title">
-          <div class="panel-heading">
+    <div class="local-grid">
+      <div class="local-controls">
+        <section class="card">
+          <div class="card-head">
             <div>
-              <p class="section-kicker">01 / SOURCE</p>
-              <h3 id="source-title">Choose a video</h3>
+              <p class="step-no">01 — SOURCE</p>
+              <h2>Choose a video</h2>
             </div>
-            <span class="panel-index">LOCAL</span>
+            <span class="tag">LOCAL</span>
           </div>
-          <label class="upload-box" id="uploadLabel" for="videoInput">
-            <input type="file" id="videoInput" accept="video/*" />
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+          <label class="drop drop-sm" id="uploadLabel" for="videoInput">
+            <span class="drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
             </span>
-            <strong id="fileTitle">Tap to choose a video</strong>
-            <span id="fileMeta">H.264 MP4 or VP8/VP9 WebM · stays on your device</span>
+            <strong id="fileTitle">Tap to select a video</strong>
+            <span id="fileMeta">MP4 / WebM / MOV — stays on your device</span>
+            <input type="file" id="videoInput" accept="video/*" />
           </label>
           <div class="source-thumb hidden" id="sourceThumb">
             <video id="srcVideo" playsinline muted autoplay preload="auto"></video>
-            <span class="source-thumb-label">SOURCE · DECODING LOCALLY</span>
+            <span class="live-tag"><i></i> SOURCE</span>
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="tune-title">
-          <div class="panel-heading">
+        <section class="card">
+          <div class="card-head">
             <div>
-              <p class="section-kicker">02 / TUNE</p>
-              <h3 id="tune-title">Shape the signal</h3>
+              <p class="step-no">02 — TUNE</p>
+              <h2>Shape the signal</h2>
             </div>
-            <button class="text-button" id="resetSettingsBtn" type="button">Reset</button>
+            <button class="ghost-btn" id="resetSettingsBtn" type="button">Reset</button>
           </div>
           <div class="controls">
             <div class="control-item">
-              <label for="colsRange"><span>Detail <small>COLS</small></span><strong id="colsVal">120</strong></label>
+              <div class="ctrl-label"><span>Detail <small>COLS</small></span><strong id="colsVal">120</strong></div>
               <input type="range" id="colsRange" min="60" max="180" step="10" value="120" />
             </div>
             <div class="control-item">
-              <label for="satRange"><span>Saturation <small>BOOST</small></span><strong id="satVal">1.4×</strong></label>
+              <div class="ctrl-label"><span>Saturation <small>BOOST</small></span><strong id="satVal">1.4×</strong></div>
               <input type="range" id="satRange" min="0.8" max="2.2" step="0.1" value="1.4" />
             </div>
             <div class="control-item">
-              <label for="briRange"><span>Brightness <small>BOOST</small></span><strong id="briVal">1.3×</strong></label>
+              <div class="ctrl-label"><span>Brightness <small>BOOST</small></span><strong id="briVal">1.3×</strong></div>
               <input type="range" id="briRange" min="0.8" max="2.0" step="0.1" value="1.3" />
             </div>
             <div class="control-item">
-              <label for="bgRange"><span>Background <small>GLOW</small></span><strong id="bgVal">0.30</strong></label>
+              <div class="ctrl-label"><span>Background <small>GLOW</small></span><strong id="bgVal">0.30</strong></div>
               <input type="range" id="bgRange" min="0" max="0.7" step="0.05" value="0.30" />
             </div>
           </div>
-          <p class="save-note"><span aria-hidden="true">↳</span> Your tuning is saved on this device only.</p>
+          <p class="hint">Saved on this device only.</p>
         </section>
 
-        <section class="panel action-panel" aria-labelledby="action-title">
-          <div class="panel-heading compact-heading">
+        <section class="card">
+          <div class="card-head">
             <div>
-              <p class="section-kicker">03 / MAKE</p>
-              <h3 id="action-title">Render the sequence</h3>
+              <p class="step-no">03 — MAKE</p>
+              <h2>Render the sequence</h2>
             </div>
-            <span class="format-badge">WEBM</span>
+            <span class="tag">WEBM</span>
           </div>
-          <div class="button-grid">
-            <button id="convertBtn" class="button button-primary" type="button" disabled>
-              <span>Start conversion</span><span class="button-arrow" aria-hidden="true">↗</span>
+          <div class="btn-stack">
+            <button id="convertBtn" class="btn btn-primary" type="button" disabled>
+              <span>Start conversion</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
             </button>
-            <button id="stopBtn" class="button button-stop" type="button" disabled>Stop recording</button>
-            <button id="previewBtn" class="button button-secondary" type="button" disabled>Preview frame</button>
+            <div class="btn-row">
+              <button id="stopBtn" class="btn btn-danger" type="button" disabled>Stop</button>
+              <button id="previewBtn" class="btn btn-ghost" type="button" disabled>Preview</button>
+            </div>
           </div>
         </section>
       </div>
 
-      <section class="panel preview-panel" aria-labelledby="preview-title">
-        <div class="panel-heading preview-heading">
+      <section class="card stage-card">
+        <div class="card-head">
           <div>
-            <p class="section-kicker">OUTPUT / STAGE</p>
-            <h3 id="preview-title">Live canvas</h3>
+            <p class="step-no">OUTPUT</p>
+            <h2>Live canvas</h2>
           </div>
-          <span class="live-badge"><span class="live-dot"></span> LOCAL RENDER</span>
+          <span class="pill pill-live"><i></i> LIVE</span>
         </div>
-        <div class="status-row"><p class="status" id="statusText">Select a video to begin.</p><span class="progress-label" id="progressLabel">0%</span></div>
-        <details class="debug-box" id="debugBox" open>
-          <summary>Debug info (screenshot this if something fails)</summary>
-          <pre id="debugInfo">No video selected yet.</pre>
-        </details>
-        <div class="progress-bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
+
+        <div class="status-wrap">
+          <div class="status-top"><p class="status" id="statusText">Select a video to begin.</p><span class="pct" id="progressLabel">0%</span></div>
+          <div class="bar progress-bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="progress-fill" id="progressFill"></i></div>
+        </div>
+
         <div class="canvas-frame" id="canvasFrame">
-          <div class="canvas-placeholder" id="canvasPlaceholder">
-            <span class="placeholder-glyph">ASCII<span>_</span></span>
-            <span>Your preview appears here</span>
-          </div>
+          <div class="canvas-placeholder" id="canvasPlaceholder"></div>
           <canvas id="outCanvas" aria-label="Colour ASCII video preview"></canvas>
         </div>
-        <div class="export-row hidden" id="exportRow">
-          <button id="downloadBtn" class="button button-download" type="button" disabled><span>Download video</span><span aria-hidden="true">↓</span></button>
-          <button id="shareBtn" class="button button-secondary" type="button" disabled>Share</button>
-        </div>
-        <p class="stage-note"><span class="lock-icon" aria-hidden="true">⌁</span> Video frames are processed in this tab. Nothing leaves your browser.</p>
-      </section>
-    </section>
 
-    <footer class="site-footer"><span>COLOUR ASCII VIDEO STUDIO</span><span>STATIC / LOCAL STORAGE / NO ACCOUNT</span></footer>
+        <div class="export-row hidden" id="exportRow">
+          <button id="downloadBtn" class="btn btn-primary" type="button" disabled>
+            <span>Download video</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 11 6 6 6-6"/><path d="M5 20h14"/></svg>
+          </button>
+          <button id="shareBtn" class="btn btn-ghost" type="button" disabled>Share</button>
+        </div>
+        <p class="hint">Frames are processed in this tab. Nothing leaves your browser.</p>
+      </section>
+    </div>
   </main>
 
-  <div class="preview-modal hidden" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
-    <div class="preview-backdrop" data-close-preview="true"></div>
-    <section class="preview-dialog">
-      <div class="preview-dialog-heading">
+  <footer class="foot">
+    <span>Colour ASCII Video Studio</span>
+    <span>On-device · no upload · no account</span>
+  </footer>
+
+  <div class="modal hidden" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-backdrop" data-close-preview="true"></div>
+    <section class="modal-dialog">
+      <div class="modal-head">
         <div>
-          <p class="section-kicker">ASCII PREVIEW</p>
-          <h2 id="previewModalTitle">Live ASCII playback</h2>
+          <p class="step-no">ASCII PREVIEW</p>
+          <h2 id="previewModalTitle">Live playback</h2>
         </div>
-        <button class="preview-close" id="closePreviewBtn" type="button" aria-label="Close video preview">×</button>
+        <button class="modal-close" id="closePreviewBtn" type="button" aria-label="Close preview">×</button>
       </div>
-      <div class="preview-stage" id="previewStage">
+      <div class="modal-stage" id="previewStage">
         <canvas id="previewAsciiCanvas" aria-label="Live colour ASCII preview"></canvas>
-        <div class="preview-loading" id="previewLoading">Preparing ASCII preview…</div>
+        <div class="modal-loading hidden" id="previewLoading">Preparing preview…</div>
       </div>
-      <div class="preview-controls">
-        <button class="preview-control" id="playPauseBtn" type="button" aria-label="Play or pause">▶</button>
-        <span class="preview-time" id="previewTime">0:00 / 0:00</span>
-        <input class="preview-seek" id="previewSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek video" />
-        <button class="preview-control" id="previewFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
+      <div class="modal-controls">
+        <button class="mctl" id="playPauseBtn" type="button" aria-label="Play or pause">▶</button>
+        <span class="mtime" id="previewTime">0:00 / 0:00</span>
+        <input class="mseek" id="previewSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek video" />
+        <button class="mctl" id="previewFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
       </div>
-      <p class="preview-dialog-note">ASCII preview only. Recording starts when you tap “Start conversion”.</p>
     </section>
   </div>
 
   <canvas id="sampleCanvas" class="hidden"></canvas>
-  <noscript><p class="noscript">This studio needs JavaScript enabled to process video locally.</p></noscript>
-  <!-- FFmpeg is injected lazily by studio.js only when native decoding fails. -->
-  <script src="./studio.js?v=debug-9" defer></script>
+  <noscript><p class="status error">This studio needs JavaScript enabled.</p></noscript>
+  <script src="./studio.js?v=11" defer></script>
 </body>
 </html>

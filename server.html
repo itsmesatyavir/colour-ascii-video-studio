@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./server.css?v=1" />
+  <link rel="stylesheet" href="./server.css?v=3" />
+  <link rel="stylesheet" href="./local.css?v=3" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -65,8 +66,8 @@
       </div>
 
       <div class="progress">
+        <div class="status-top"><p class="status" id="status">Waiting for a video.</p><span class="pct" id="server-pct">0%</span></div>
         <div class="bar"><i id="bar"></i></div>
-        <p class="status" id="status">Waiting for a video.</p>
       </div>
 
       <ol class="steps">
@@ -76,10 +77,39 @@
       </ol>
     </section>
 
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <p class="step-no">02 — TUNE</p>
+          <h2>Shape the signal</h2>
+        </div>
+        <button class="ghost-btn" id="server-reset" type="button">Reset</button>
+      </div>
+      <div class="controls">
+        <div class="control-item">
+          <div class="ctrl-label"><span>Detail <small>COLS</small></span><strong id="sColsVal">180</strong></div>
+          <input type="range" id="sCols" min="60" max="180" step="10" value="180" />
+        </div>
+        <div class="control-item">
+          <div class="ctrl-label"><span>Saturation <small>BOOST</small></span><strong id="sSatVal">1.4×</strong></div>
+          <input type="range" id="sSat" min="0.8" max="2.2" step="0.1" value="1.4" />
+        </div>
+        <div class="control-item">
+          <div class="ctrl-label"><span>Brightness <small>BOOST</small></span><strong id="sBriVal">1.3×</strong></div>
+          <input type="range" id="sBri" min="0.8" max="2.0" step="0.1" value="1.3" />
+        </div>
+        <div class="control-item">
+          <div class="ctrl-label"><span>Background <small>GLOW</small></span><strong id="sGlowVal">0.30</strong></div>
+          <input type="range" id="sGlow" min="0" max="0.7" step="0.05" value="0.30" />
+        </div>
+      </div>
+      <p class="hint">Settings apply to the next conversion and are saved in this browser.</p>
+    </section>
+
     <section class="card result" id="result" hidden>
       <div class="card-head">
         <div>
-          <p class="step-no">02 — DONE</p>
+          <p class="step-no">03 — DONE</p>
           <h2>Your ASCII video is ready</h2>
         </div>
         <span class="tag tag-ok">READY</span>
@@ -100,6 +130,6 @@
     <span>Serverless on Vercel · no account · your source file is deleted after conversion</span>
   </footer>
 
-  <script src="./server.js?v=2"></script>
+  <script src="./server.js?v=4"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 /* Colour ASCII Video Studio - server mode (Vercel Blob + serverless function). */
 (() => {
   const BLOB_CLIENT = "https://esm.sh/@vercel/blob@3.0.1/client";
-  const input = document.getElementById("server-file");
+  const $ = (id) => document.getElementById(id);
+  const input = $("server-file");
   const fileLine = document.getElementById("file-line");
   const bar = document.getElementById("bar");
   const statusEl = document.getElementById("status");
@@ -15,6 +16,43 @@
     download: document.getElementById("step-download")
   };
   let running = false;
+
+  const pctEl = document.getElementById("server-pct");
+  const SETTINGS_KEY = "ascii-server-settings-v1";
+  const tune = {
+    cols: { input: $("sCols"), output: $("sColsVal"), format: (v) => String(v), def: 180 },
+    sat: { input: $("sSat"), output: $("sSatVal"), format: (v) => `${Number(v).toFixed(1)}×`, def: 1.4 },
+    bri: { input: $("sBri"), output: $("sBriVal"), format: (v) => `${Number(v).toFixed(1)}×`, def: 1.3 },
+    glow: { input: $("sGlow"), output: $("sGlowVal"), format: (v) => Number(v).toFixed(2), def: 0.3 }
+  };
+  function readSettings() {
+    return Object.fromEntries(Object.entries(tune).map(([k, c]) => [k, Number(c.input.value)]));
+  }
+  function updateTuneLabels() {
+    Object.values(tune).forEach((c) => {
+      c.output.textContent = c.format(Number(c.input.value));
+      const input = c.input;
+      const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+      input.style.setProperty("--fill", `${pct}%`);
+    });
+  }
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+      Object.entries(tune).forEach(([k, c]) => { if (Number.isFinite(Number(saved[k])) && saved[k] !== null && saved[k] !== "") c.input.value = saved[k]; });
+    } catch (_) { /* ignore */ }
+    updateTuneLabels();
+  }
+  Object.values(tune).forEach((c) => c.input.addEventListener("input", () => {
+    updateTuneLabels();
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings())); } catch (_) { /* ignore */ }
+  }));
+  document.getElementById("server-reset").addEventListener("click", () => {
+    Object.values(tune).forEach((c) => { c.input.value = c.def; });
+    updateTuneLabels();
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings())); } catch (_) { /* ignore */ }
+  });
+  loadSettings();
 
   const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
@@ -89,7 +127,9 @@
     statusEl.classList.toggle("error", Boolean(isError));
   }
   function setBar(pct) {
-    bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    const v = Math.max(0, Math.min(100, Math.round(pct)));
+    bar.style.width = `${v}%`;
+    pctEl.textContent = `${v}%`;
   }
   function markStep(name, state) {
     const el = steps[name];
@@ -146,7 +186,7 @@
       const response = await fetch("/api/process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: blob.url, name: file.name, cols: 180, sat: 1.4, bri: 1.3, glow: 0.3 })
+        body: JSON.stringify({ url: blob.url, name: file.name, ...readSettings() })
       });
       if (!response.ok || !response.body) {
         const text = await response.text().catch(() => "");

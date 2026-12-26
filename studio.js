@@ -87,8 +87,12 @@
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(values)); } catch (_) { /* Private browsing may block storage. */ }
   }
 
+  function fillTrack(input) {
+    const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+    input.style.setProperty("--fill", `${pct}%`);
+  }
   function updateLabels() {
-    Object.values(controls).forEach(({ input, output, format }) => { output.textContent = format(input.value); });
+    Object.values(controls).forEach(({ input, output, format }) => { output.textContent = format(input.value); fillTrack(input); });
   }
 
   function restoreSettings() {
@@ -97,14 +101,9 @@
     updateLabels();
   }
 
-  const debugInfo = $("debugInfo");
-  const debug = {};
   function setStatus(message) { statusText.textContent = message; }
   function logDebug(key, value) {
-    debug[key] = value;
-    try {
-      debugInfo.textContent = Object.entries(debug).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join("\n");
-    } catch (_) { /* ignore */ }
+    console.debug(`[ascii] ${key}: ${typeof value === "object" ? JSON.stringify(value) : value}`);
   }
   logDebug("browser", navigator.userAgent);
   logDebug("canPlay H.264", srcVideo.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') || "no");

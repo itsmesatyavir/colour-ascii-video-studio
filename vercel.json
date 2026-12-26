@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "mkdir -p dist && cp server.html dist/index.html && cp server.js dist/server.js && cp server.css dist/server.css && cp index.html dist/local.html && cp styles.css studio.js favicon.svg ffmpeg.js 814.ffmpeg.js ffmpeg-core.js ffmpeg-core.wasm dist/",
+  "buildCommand": "mkdir -p dist && cp server.html dist/index.html && cp server.js dist/server.js && cp server.css dist/server.css && cp local.css dist/local.css && cp styles.css dist/styles.css && cp index.html dist/local.html && cp styles.css studio.js favicon.svg ffmpeg.js 814.ffmpeg.js ffmpeg-core.js ffmpeg-core.wasm dist/",
   "outputDirectory": "dist",
   "functions": {
     "api/process.js": {
