@@ -70,6 +70,8 @@
   let previewSeeking = false;
   let ffmpegLogs = [];
   let nativeRetries = 0;
+  let sourceBlob = null;
+  let sourceBytes = null;
 
   function readSettings() {
     try {
@@ -121,7 +123,7 @@
   }
 
   function openVideoPreview() {
-    if (!videoUrl) return;
+    if (!selectedFile && !srcVideo.src) return;
     previewModal.classList.remove("hidden");
     document.body.classList.add("modal-open");
     setPreviewMessage("Preparing ASCII preview…");
@@ -223,6 +225,19 @@
     });
   });
 
+  srcVideo.addEventListener("play", () => {
+    if (isProcessing) return;
+    if (srcVideo.readyState >= 2) {
+      setupDimensions();
+      setPreviewMessage("");
+    }
+    playPauseBtn.textContent = "❚❚";
+    startLiveRender();
+  });
+  srcVideo.addEventListener("pause", () => {
+    if (!isProcessing) playPauseBtn.textContent = "▶";
+  });
+
   closePreviewBtn.addEventListener("click", closeVideoPreview);
   previewModal.addEventListener("click", (event) => {
     if (event.target.dataset.closePreview === "true") closeVideoPreview();
@@ -255,30 +270,60 @@
     setStatus(srcVideo.src ? "Default settings restored." : "Default settings restored. Select a video to begin.");
   });
 
-  videoInput.addEventListener("change", (event) => {
+  videoInput.addEventListener("change", async (event) => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     selectedFile = file;
     selectionId += 1;
+    const currentSelection = selectionId;
     wasTranscoded = false;
     nativeRetries = 0;
     closeVideoPreview();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = null;
+    sourceBlob = null;
+    sourceBytes = null;
 
-    videoUrl = URL.createObjectURL(file);
     sourceThumb.classList.remove("hidden");
-    srcVideo.src = videoUrl;
-    srcVideo.load();
     finalFilename = `${file.name.replace(/\.[^/.]+$/, "")}_ascii.webm`;
     fileTitle.textContent = file.name;
-    fileMeta.textContent = `${formatBytes(file.size)} · Loading metadata…`;
+    fileMeta.textContent = `${formatBytes(file.size)} · Reading file…`;
     clearOutput();
     setReadyState(false);
-    setStatus("Loading video metadata…");
+    setStatus("Reading your video on this device…");
     updatePreviewTime();
     previewSeek.value = "0";
     openVideoPreview();
+
+    // Read the file immediately: Android Chrome may lose permission to the picked
+    // gallery/cloud file reference once the picker closes.
+    try {
+      sourceBytes = new Uint8Array(await file.arrayBuffer());
+    } catch (_) {
+      try {
+        sourceBytes = new Uint8Array(await new Response(file.stream()).arrayBuffer());
+      } catch (streamError) {
+        console.error("Could not read selected file", streamError);
+        if (currentSelection === selectionId) {
+          failVideo("Could not read this file. Copy it to your phone's Downloads or Camera folder, then choose it again.");
+        }
+        return;
+      }
+    }
+    if (currentSelection !== selectionId) return;
+    const type = file.type && file.type.startsWith("video/") ? file.type : guessVideoType(file.name);
+    sourceBlob = new Blob([sourceBytes], { type });
+    videoUrl = URL.createObjectURL(sourceBlob);
+    srcVideo.src = videoUrl;
+    srcVideo.load();
+    fileMeta.textContent = `${formatBytes(file.size)} · Loading video…`;
+    setStatus("Loading video metadata…");
   });
+
+  function guessVideoType(name) {
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    return { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo", "3gp": "video/3gpp" }[ext] || "video/mp4";
+  }
 
   srcVideo.addEventListener("loadedmetadata", () => {
     const dimensions = `${srcVideo.videoWidth}×${srcVideo.videoHeight}`;
@@ -298,7 +343,7 @@
       nativeRetries += 1;
       setStatus("Retrying native video decoding…");
       if (videoUrl) URL.revokeObjectURL(videoUrl);
-      videoUrl = URL.createObjectURL(selectedFile);
+      videoUrl = URL.createObjectURL(sourceBlob || selectedFile);
       srcVideo.src = videoUrl;
       srcVideo.load();
       return;
@@ -377,7 +422,8 @@
       const extension = (file.name.split(".").pop() || "bin").replace(/[^a-z0-9]/gi, "").slice(0, 8) || "bin";
       const inputName = `source_${currentSelection}.${extension}`;
       const outputName = `decoded_${currentSelection}.mp4`;
-      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
+      const inputBytes = sourceBytes ? sourceBytes.slice() : new Uint8Array(await file.arrayBuffer());
+      await ffmpeg.writeFile(inputName, inputBytes);
 
       const attempts = [
         "scale=w='min(1280,iw)':h=-2:force_original_aspect_ratio=decrease",
@@ -436,7 +482,10 @@
   }
 
   srcVideo.addEventListener("seeked", () => {
-    if (!isProcessing && srcVideo.readyState >= 2) renderFrame();
+    if (!isProcessing && srcVideo.readyState >= 2) {
+      renderFrame();
+      if (!previewModal.classList.contains("hidden")) { setPreviewMessage(""); paintPreviewFrame(); }
+    }
   });
 
   function setupDimensions() {
