@@ -110,7 +110,7 @@
   }
 
   function openVideoPreview() {
-    if (!videoUrl || isTranscoding) return;
+    if (!videoUrl) return;
     previewPlayer.src = videoUrl;
     previewPlayer.muted = true;
     previewModal.classList.remove("hidden");
@@ -160,6 +160,7 @@
     if (videoUrl) URL.revokeObjectURL(videoUrl);
 
     videoUrl = URL.createObjectURL(file);
+    openVideoPreview();
     srcVideo.src = videoUrl;
     srcVideo.load();
     finalFilename = `${file.name.replace(/\.[^/.]+$/, "")}_ascii.webm`;
@@ -258,12 +259,15 @@
       await ffmpeg.exec([
         "-i", inputName,
         "-map", "0:v:0",
-        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-vf", "scale=w='min(1280,iw)':h=-2:force_original_aspect_ratio=decrease",
         "-c:v", "libx264",
         "-preset", "ultrafast",
         "-pix_fmt", "yuv420p",
         "-an",
+        "-sn",
+        "-dn",
         "-threads", "1",
+        "-max_muxing_queue_size", "1024",
         "-movflags", "+faststart",
         outputName
       ]);
