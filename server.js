@@ -20,18 +20,20 @@
   const pctEl = document.getElementById("server-pct");
   const SETTINGS_KEY = "ascii-server-settings-v1";
   const tune = {
+    charset: { input: $("sChars"), output: $("sCharsVal"), format: (v) => ({ classic: "Classic", blocks: "Blocks", mixed: "Mixed", compact: "Compact" })[v] || "Classic", def: "classic", text: true },
     cols: { input: $("sCols"), output: $("sColsVal"), format: (v) => String(v), def: 180 },
     sat: { input: $("sSat"), output: $("sSatVal"), format: (v) => `${Number(v).toFixed(1)}×`, def: 1.4 },
     bri: { input: $("sBri"), output: $("sBriVal"), format: (v) => `${Number(v).toFixed(1)}×`, def: 1.3 },
     glow: { input: $("sGlow"), output: $("sGlowVal"), format: (v) => Number(v).toFixed(2), def: 0.3 }
   };
   function readSettings() {
-    return Object.fromEntries(Object.entries(tune).map(([k, c]) => [k, Number(c.input.value)]));
+    return Object.fromEntries(Object.entries(tune).map(([k, c]) => [k, c.text ? c.input.value : Number(c.input.value)]));
   }
   function updateTuneLabels() {
     Object.values(tune).forEach((c) => {
-      c.output.textContent = c.format(Number(c.input.value));
       const input = c.input;
+      c.output.textContent = c.text ? c.format(input.value) : c.format(Number(input.value));
+      if (c.text) return;
       const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
       input.style.setProperty("--fill", `${pct}%`);
     });
@@ -39,11 +41,14 @@
   function loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-      Object.entries(tune).forEach(([k, c]) => { if (Number.isFinite(Number(saved[k])) && saved[k] !== null && saved[k] !== "") c.input.value = saved[k]; });
+      Object.entries(tune).forEach(([k, c]) => {
+        if (c.text) { if (["classic", "blocks", "mixed", "compact"].includes(saved[k])) c.input.value = saved[k]; return; }
+        if (Number.isFinite(Number(saved[k])) && saved[k] !== null && saved[k] !== "") c.input.value = saved[k];
+      });
     } catch (_) { /* ignore */ }
     updateTuneLabels();
   }
-  Object.values(tune).forEach((c) => c.input.addEventListener("input", () => {
+  Object.values(tune).forEach((c) => c.input.addEventListener(c.text ? "change" : "input", () => {
     updateTuneLabels();
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings())); } catch (_) { /* ignore */ }
   }));

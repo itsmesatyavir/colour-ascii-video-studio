@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  const CHARS = " .:-=+*cs#%@";
+  const CHARSETS = { classic: " .:-=+*cs#%@", blocks: " ░▒▓█", mixed: " .:-=+*#░▒▓█", compact: " .-+*#%@" };
+  const CHARSET_KEY = "colour-ascii-charset-v1";
+  let charSetSelect = null;
+  let CHARS = CHARSETS.classic;
   const CELL_WIDTH = 6;
   const CELL_HEIGHT = 10;
   const SETTINGS_KEY = "colour-ascii-settings-v1";
@@ -44,6 +47,10 @@
   const previewSeek = $("previewSeek");
   const previewFullscreenBtn = $("previewFullscreenBtn");
 
+  function applyCharset(name) {
+    CHARS = CHARSETS[name] || CHARSETS.classic;
+    if (document.getElementById("charSetVal")) document.getElementById("charSetVal").textContent = ({ classic: "Classic", blocks: "Blocks", mixed: "Mixed", compact: "Compact" })[name] || "Classic";
+  }
   const controls = {
     cols: { input: $("colsRange"), output: $("colsVal"), format: (value) => value },
     sat: { input: $("satRange"), output: $("satVal"), format: (value) => `${Number(value).toFixed(1)}×` },
@@ -87,6 +94,17 @@
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(values)); } catch (_) { /* Private browsing may block storage. */ }
   }
 
+  charSetSelect = document.getElementById("charSet");
+  if (charSetSelect) {
+    let saved = "classic";
+    try { saved = localStorage.getItem(CHARSET_KEY) || "classic"; } catch (_) { /* ignore */ }
+    charSetSelect.value = CHARSETS[saved] ? saved : "classic";
+    applyCharset(charSetSelect.value);
+    charSetSelect.addEventListener("change", () => {
+      applyCharset(charSetSelect.value);
+      try { localStorage.setItem(CHARSET_KEY, charSetSelect.value); } catch (_) { /* ignore */ }
+    });
+  }
   function fillTrack(input) {
     const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
     input.style.setProperty("--fill", `${pct}%`);
