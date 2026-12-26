@@ -121,6 +121,7 @@
     setBar(0);
     Object.values(steps).forEach((el) => el.classList.remove("done", "active"));
     fileLine.textContent = `${file.name} · ${fmtSize(file.size)}`;
+    fileLine.classList.add("has-file");
     startPreview(file);
 
     try {
@@ -194,6 +195,14 @@
       input.value = "";
     }
   }
+
+  const dropZone = document.getElementById("drop-zone");
+  ["dragenter", "dragover"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("over"); }));
+  dropZone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
 
   input.addEventListener("change", () => {
     const file = input.files && input.files[0];
